@@ -1,0 +1,193 @@
+# Build, test and (on manual dispatch with publish=true) publish
+# bnnasser/allspark-sql to Docker Hub.
+#
+# Order is a hard rule: build+test must pass, then the Docker Hub premium
+# overview is updated and verified, and only then are images pushed. If
+# the overview step fails, nothing is published.
+#
+# Required repository secrets (Settings > Secrets and variables > Actions):
+#   DOCKERHUB_USERNAME  e.g. bnnasser
+#   DOCKERHUB_TOKEN     Docker Hub access token (not the account password)
+name: Docker publish
+
+"on":
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish to Docker Hub after tests + overview pass"
+        type: boolean
+        default: false
+      version:
+        description: "Version tag to publish alongside latest"
+        type: string
+        default: "v7"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-publish-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: bnnasser/allspark-sql
+  # Throwaway credentials for the ephemeral CI MySQL service only.
+  CI_MYSQL_ROOT_PASSWORD: ci-root-only
+  CI_MYSQL_PASSWORD: ci-app-only
+
+jobs:
+  build-test:
+    name: Build + test (no publish)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root-only
+          MYSQL_DATABASE: course
+          MYSQL_USER: app
+          MYSQL_PASSWORD: ci-app-only
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -uroot -pci-root-only"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: allspark-sql:ci
+          cache-from: type=gha,scope=allspark-sql
+          cache-to: type=gha,mode=max,scope=allspark-sql
+
+      - name: Download official sakila dump
+        run: |
+          set -euo pipefail
+          curl -fsSL -o sakila-db.zip https://downloads.mysql.com/docs/sakila-db.zip
+          ls -lh sakila-db.zip
+
+      - name: Kernel spec smoke test
+        run: |
+          set -euo pipefail
+          docker run --rm --entrypoint sh allspark-sql:ci -c '
+            test -f /opt/conda/share/jupyter/mysql_kernel/kernel.py
+            jupyter kernelspec list | tee /tmp/kernels.txt
+            grep -qi "xsql" /tmp/kernels.txt
+            echo "kernel spec OK"'
+
+      - name: Splitter tests inside the image
+        run: |
+          set -euo pipefail
+          docker run --rm --entrypoint python \
+            -v "$GITHUB_WORKSPACE:/repo:ro" \
+            allspark-sql:ci /repo/tests/test_splitter.py /repo/sakila-db.zip
+
+      - name: Prepare CI MySQL (function creators + app grants)
+        run: |
+          set -euo pipefail
+          docker run --rm --network host mysql:8.0 \
+            mysql -h127.0.0.1 -uroot -p"$CI_MYSQL_ROOT_PASSWORD" \
+            -e "SET GLOBAL log_bin_trust_function_creators = 1; GRANT ALL PRIVILEGES ON sakila.* TO 'app'@'%'; FLUSH PRIVILEGES;"
+
+      - name: Real sakila load test against MySQL 8
+        run: |
+          set -euo pipefail
+          docker run --rm --network host --entrypoint python \
+            -e MYSQL_HOST=127.0.0.1 \
+            -e MYSQL_PORT=3306 \
+            -e MYSQL_USER=app \
+            -e MYSQL_PASSWORD="$CI_MYSQL_PASSWORD" \
+            -v "$GITHUB_WORKSPACE:/repo:ro" \
+            allspark-sql:ci /repo/tests/test_kernel_load.py /repo/sakila-db.zip
+
+  overview:
+    name: Docker Hub overview (before any push)
+    needs: build-test
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update premium overview and verify it landed
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          DOCKERHUB_NAMESPACE: bnnasser
+        run: python3 scripts/update_dockerhub_overview.py
+
+  publish:
+    name: Publish to Docker Hub
+    needs: [build-test, overview]
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push ${{ inputs.version }} + latest
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ inputs.version }}
+            ${{ env.IMAGE }}:latest
+          cache-from: type=gha,scope=allspark-sql
+          cache-to: type=gha,mode=max,scope=allspark-sql
+          provenance: true
+          sbom: true
+          labels: |
+            org.opencontainers.image.title=allspark-sql
+            org.opencontainers.image.description=Jupyter + Spark notebook with a MySQL SQL kernel that loads dumps reliably
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+
+      - name: Verify pushed tags share one digest
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          for tag in "$VERSION" latest; do
+            docker buildx imagetools inspect "$IMAGE:$tag" > "/tmp/$tag.txt"
+            grep -m1 '^Digest:' "/tmp/$tag.txt" || true
+          done
+          version_digest=$(grep -m1 '^Digest:' "/tmp/$VERSION.txt" | awk '{print $2}')
+          latest_digest=$(grep -m1 '^Digest:' /tmp/latest.txt | awk '{print $2}')
+          echo "$VERSION digest: $version_digest"
+          echo "latest digest:  $latest_digest"
+          if [ -z "$version_digest" ] || [ "$version_digest" != "$latest_digest" ]; then
+            echo "::error::$VERSION and latest do not point at the same image"
+            exit 1
+          fi
+          # Cross-check against the public Hub API.
+          python3 - "$VERSION" "$version_digest" <<'PY'
+          import json, sys, urllib.request
+          version, digest = sys.argv[1], sys.argv[2]
+          for tag in (version, "latest"):
+              url = f"https://hub.docker.com/v2/repositories/bnnasser/allspark-sql/tags/{tag}"
+              with urllib.request.urlopen(url) as r:
+                  data = json.load(r)
+              hub_digest = data.get("digest") or ""
+              print(tag, "hub digest:", hub_digest)
+              if hub_digest != digest:
+                  raise SystemExit(f"::error::Hub digest for {tag} != pushed digest")
+          print("Docker Hub tags verified")
+          PY
