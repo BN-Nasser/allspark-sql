@@ -120,4 +120,4 @@ Port 8888 serves JupyterLab.
 
 **`sql` as a database name.** It is a reserved word. The kernel quotes names for you, so `USE sql;` works.
 
-Source, compose file and the loader code: https://github.com/bn-nasser2/allspark-sql
+Source, compose file and the loader code: https://github.com/BN-Nasser/allspark-sql

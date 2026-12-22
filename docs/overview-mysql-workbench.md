@@ -85,4 +85,4 @@ docker exec mysql-workbench tail -20 /config/.mysql-workbench.log
 
 **A crash left the desktop unusable.** The wrapper restarts Workbench up to five times and then puts the reason on the screen instead of leaving the page black.
 
-Source: https://github.com/bn-nasser2/allspark-sql
+Source: https://github.com/BN-Nasser/allspark-sql
