@@ -1,0 +1,43 @@
+# allspark-sql quick start: Jupyter + Spark with the SQL (MySQL) kernel,
+# next to MySQL 8. Copy .env.example values into a real .env first:
+#   MYSQL_ROOT_PASSWORD, MYSQL_PASSWORD, JUPYTER_TOKEN
+# Put database dumps in ./databases/ and notebooks in ./notebooks/.
+services:
+  mysql-db:
+    image: mysql:8.0
+    # Lets sakila routines/triggers be created by the non-SUPER app user.
+    command: --log-bin-trust-function-creators=1
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set it in .env}
+      MYSQL_DATABASE: course
+      MYSQL_USER: app
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set it in .env}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  jupyter:
+    image: bnnasser/allspark-sql:latest
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8888:8888" # localhost only; do not expose publicly
+    environment:
+      JUPYTER_TOKEN: ${JUPYTER_TOKEN:?set it in .env}
+      MYSQL_KERNEL_HOST: mysql-db
+      MYSQL_KERNEL_PORT: "3306"
+      MYSQL_KERNEL_USER: app
+      MYSQL_KERNEL_PASSWORD: ${MYSQL_PASSWORD:?set it in .env}
+      MYSQL_KERNEL_DATABASE: course
+      SQL_DATA_DIR: /home/jovyan/databases
+    volumes:
+      - ./databases:/home/jovyan/databases:ro
+      - ./notebooks:/home/jovyan/work
+
+volumes:
+  mysql-data:

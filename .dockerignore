@@ -1,0 +1,13 @@
+.git
+.github
+.env
+docs
+scripts
+tests
+docker-compose.yml
+README.md
+REPORT.md
+sakila-db.zip
+databases
+notebooks
+__pycache__
