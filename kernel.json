@@ -1,0 +1,10 @@
+{
+ "argv": [
+  "/opt/conda/bin/python",
+  "/opt/conda/share/jupyter/mysql_kernel/kernel.py",
+  "-f",
+  "{connection_file}"
+ ],
+ "display_name": "SQL (MySQL)",
+ "language": "sql"
+}

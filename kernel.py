@@ -56,7 +56,7 @@ except ImportError:  # standalone import (tests) without ipykernel
 HOST = os.environ.get("MYSQL_KERNEL_HOST", "mysql-db")
 PORT = int(os.environ.get("MYSQL_KERNEL_PORT", "3306"))
 USER = os.environ.get("MYSQL_KERNEL_USER", "app")
-PASSWORD = os.environ.get("MYSQL_KERNEL_PASSWORD", "app_password")
+PASSWORD = os.environ.get("MYSQL_KERNEL_PASSWORD", "")
 DATABASE = os.environ.get("MYSQL_KERNEL_DATABASE", "course")
 DATA_DIR = os.environ.get("SQL_DATA_DIR", "/home/jovyan")
 
@@ -580,7 +580,7 @@ def execute_dump(conn, path, database, progress=None):
 
 class MySQLKernel(Kernel):
     implementation = "mysql-kernel"
-    implementation_version = "1.2"
+    implementation_version = "1.2.1"
     language = "sql"
     language_version = "8.0"
     language_info = {
