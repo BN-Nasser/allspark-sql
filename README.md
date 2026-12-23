@@ -1,7 +1,7 @@
-# allspark-sql — Jupyter + Spark with a MySQL SQL kernel
+# datalab — Jupyter + Spark with a MySQL SQL kernel
 
-[![Docker Hub](https://img.shields.io/docker/pulls/bnnasser/allspark-sql?style=for-the-badge&logo=docker)](https://hub.docker.com/r/bnnasser/allspark-sql)
-[![Image size](https://img.shields.io/docker/image-size/bnnasser/allspark-sql/latest?style=for-the-badge&logo=docker)](https://hub.docker.com/r/bnnasser/allspark-sql/tags)
+[![Docker Hub](https://img.shields.io/docker/pulls/bnnasser/datalab?style=for-the-badge&logo=docker)](https://hub.docker.com/r/bnnasser/datalab)
+[![Image size](https://img.shields.io/docker/image-size/bnnasser/datalab/latest?style=for-the-badge&logo=docker)](https://hub.docker.com/r/bnnasser/datalab/tags)
 [![Spark](https://img.shields.io/badge/Apache%20Spark-3.4.0-orange?style=for-the-badge&logo=apachespark)](https://spark.apache.org/)
 [![MySQL](https://img.shields.io/badge/MySQL-8.0-blue?style=for-the-badge&logo=mysql)](https://www.mysql.com/)
 
@@ -13,7 +13,7 @@ reliably, including the official sakila dump with its ~1 MB multi-row
 INSERTs and `DELIMITER` trigger blocks.
 
 ```bash
-docker pull bnnasser/allspark-sql:latest
+docker pull bnnasser/datalab:latest
 ```
 
 ## Quick start (Docker Compose)
@@ -42,7 +42,7 @@ services:
       retries: 20
 
   jupyter:
-    image: bnnasser/allspark-sql:latest
+    image: bnnasser/datalab:latest
     depends_on:
       mysql-db:
         condition: service_healthy

@@ -1,4 +1,4 @@
-# allspark-sql quick start: Jupyter + Spark with the SQL (MySQL) kernel,
+# datalab quick start: Jupyter + Spark with the SQL (MySQL) kernel,
 # next to MySQL 8. Copy .env.example values into a real .env first:
 #   MYSQL_ROOT_PASSWORD, MYSQL_PASSWORD, JUPYTER_TOKEN
 # Put database dumps in ./databases/ and notebooks in ./notebooks/.
@@ -21,7 +21,7 @@ services:
       retries: 20
 
   jupyter:
-    image: bnnasser/allspark-sql:latest
+    image: bnnasser/datalab:latest
     depends_on:
       mysql-db:
         condition: service_healthy

@@ -1,7 +1,7 @@
-# allspark-sql — Jupyter + Spark with a MySQL SQL kernel
+# datalab — Jupyter + Spark with a MySQL SQL kernel
 
-[![Docker Pulls](https://img.shields.io/docker/pulls/bnnasser/allspark-sql?style=for-the-badge&logo=docker)](https://hub.docker.com/r/bnnasser/allspark-sql)
-[![Image Size](https://img.shields.io/docker/image-size/bnnasser/allspark-sql/latest?style=for-the-badge&logo=docker)](https://hub.docker.com/r/bnnasser/allspark-sql/tags)
+[![Docker Pulls](https://img.shields.io/docker/pulls/bnnasser/datalab?style=for-the-badge&logo=docker)](https://hub.docker.com/r/bnnasser/datalab)
+[![Image Size](https://img.shields.io/docker/image-size/bnnasser/datalab/latest?style=for-the-badge&logo=docker)](https://hub.docker.com/r/bnnasser/datalab/tags)
 [![Spark](https://img.shields.io/badge/Apache%20Spark-3.4.0-orange?style=for-the-badge&logo=apachespark)](https://spark.apache.org/)
 [![MySQL](https://img.shields.io/badge/MySQL-8.0-blue?style=for-the-badge&logo=mysql)](https://www.mysql.com/)
 
@@ -15,7 +15,7 @@ INSERTs and `DELIMITER` trigger blocks.
 ## Quick start
 
 ```bash
-docker pull bnnasser/allspark-sql:latest
+docker pull bnnasser/datalab:latest
 ```
 
 Run it next to MySQL 8 with Docker Compose. Save this as
@@ -42,7 +42,7 @@ services:
       retries: 20
 
   jupyter:
-    image: bnnasser/allspark-sql:latest
+    image: bnnasser/datalab:latest
     depends_on:
       mysql-db:
         condition: service_healthy
@@ -189,7 +189,7 @@ docker compose up -d jupyter
 
 Your notebooks (`./notebooks`), dumps (`./databases`) and the MySQL data
 volume are untouched by image updates. Pin a version tag (for example
-`bnnasser/allspark-sql:v9`) if you want updates to be explicit.
+`bnnasser/datalab:v9`) if you want updates to be explicit.
 
 ## Security
 
