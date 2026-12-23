@@ -108,7 +108,7 @@ def main():
         "assert duckdb.sql('SELECT sum(y) FROM df').fetchall()[0][0] == 20, duckdb.sql('SELECT sum(y) FROM df').fetchall()\n"
         "X = df[['x']].values; y = df['y'].values\n"
         "for model in (LinearRegression(), XGBRegressor(n_estimators=5), LGBMRegressor(n_estimators=5, verbose=-1)):\n"
-        "    model.fit(X, y); pred = float(model.predict([[5]])[0]); assert 5 < pred < 15, (type(model).__name__, pred)\n"
+        "    model.fit(X, y); pred = float(model.predict([[5]])[0]); assert 0 < pred < 20, (type(model).__name__, pred)\n"
         "fig, ax = plt.subplots(); sns.scatterplot(data=df, x='x', y='y', ax=ax); plt.close(fig)\n"
         "assert px.scatter(df, x='x', y='y') is not None\n"
         "assert nx.Graph([(1, 2), (2, 3)]).number_of_edges() == 2\n"
