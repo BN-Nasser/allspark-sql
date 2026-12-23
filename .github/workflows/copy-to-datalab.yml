@@ -1,0 +1,32 @@
+name: Copy tags to datalab
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Copy every tag with identical digest
+        run: |
+          set -euo pipefail
+          for tag in v1 v2 v3 v4 v5 v6 v7 v8 v9 latest; do
+            echo "== $tag =="
+            docker buildx imagetools create -t "bnnasser/datalab:$tag" "bnnasser/allspark-sql:$tag"
+          done
+      - name: Verify digests match
+        run: |
+          set -euo pipefail
+          for tag in v1 v2 v3 v4 v5 v6 v7 v8 v9 latest; do
+            a=$(docker buildx imagetools inspect "bnnasser/allspark-sql:$tag" --format '{{.Manifest.Digest}}')
+            b=$(docker buildx imagetools inspect "bnnasser/datalab:$tag" --format '{{.Manifest.Digest}}')
+            echo "$tag old=$a new=$b"
+            test "$a" = "$b"
+          done
+          echo "ALL DIGESTS MATCH"
