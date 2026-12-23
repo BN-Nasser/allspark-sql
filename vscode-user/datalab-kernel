@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# datalab-kernel <python3|xcpp17|xsql|ir> <connection_file>
+# Launched by VS Code / Antigravity through a host kernelspec; runs the
+# real kernel inside bnnasser/datalab. No Jupyter server URL or token:
+# the editor discovers these kernels automatically.
+set -e
+kernel="$1"; conn="$2"
+case "$kernel" in
+  python3) argv=(/opt/conda/bin/python -m ipykernel_launcher -f /tmp/datalab-connection.json) ;;
+  xcpp17)  argv=(/opt/conda/envs/cling/bin/xcpp -f /tmp/datalab-connection.json) ;;
+  xsql)    argv=(/opt/conda/bin/python /opt/conda/share/jupyter/mysql_kernel/kernel.py -f /tmp/datalab-connection.json) ;;
+  ir)      argv=(/opt/conda/bin/R --slave -e 'IRkernel::main()' --args /tmp/datalab-connection.json) ;;
+  *) echo "unknown datalab kernel: $kernel" >&2; exit 1 ;;
+esac
+# SQL password from the local compose file (never printed).
+if [ -z "${MYSQL_KERNEL_PASSWORD:-}" ] && [ -f "$HOME/mo2/sql/mysql.yml" ]; then
+  MYSQL_KERNEL_PASSWORD="$(python3 -c 'import yaml,sys; print(yaml.safe_load(open(sys.argv[1]))["services"]["jupyter"]["environment"].get("MYSQL_KERNEL_PASSWORD",""))' "$HOME/mo2/sql/mysql.yml" 2>/dev/null || true)"
+  export MYSQL_KERNEL_PASSWORD
+fi
+# Keep the notebook folder as cwd inside the container when possible.
+if [ "${PWD#$HOME/}" != "$PWD" ] || [ "$PWD" = "$HOME" ]; then
+  exec docker run --rm --network host \
+    -e MYSQL_KERNEL_PASSWORD -e MYSQL_KERNEL_HOST=127.0.0.1 \
+    -v "$HOME:$HOME" -v "$conn:/tmp/datalab-connection.json" -w "$PWD" \
+    bnnasser/datalab:latest "${argv[@]}"
+else
+  exec docker run --rm --network host \
+    -e MYSQL_KERNEL_PASSWORD -e MYSQL_KERNEL_HOST=127.0.0.1 \
+    -v "$HOME:$HOME" -v "$PWD:/work" -v "$conn:/tmp/datalab-connection.json" -w /work \
+    bnnasser/datalab:latest "${argv[@]}"
+fi

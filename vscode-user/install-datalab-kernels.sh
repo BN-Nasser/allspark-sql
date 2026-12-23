@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Install host kernelspecs so VS Code / Antigravity list the DataLab
+# container kernels in Select Kernel automatically (no URL, no token).
+set -euo pipefail
+BASE="https://raw.githubusercontent.com/BN-Nasser/allspark-sql/main/vscode-user"
+CB="?x=$(date +%s)"
+mkdir -p "$HOME/.local/bin"
+curl -fsSL "$BASE/datalab-kernel$CB" -o "$HOME/.local/bin/datalab-kernel"
+chmod +x "$HOME/.local/bin/datalab-kernel"
+install_spec() {
+  local name="$1" display="$2" lang="$3"
+  local dir="$HOME/.local/share/jupyter/kernels/$name"
+  mkdir -p "$dir"
+  cat > "$dir/kernel.json" <<JSON
+{
+  "argv": ["$HOME/.local/bin/datalab-kernel", "${name#datalab-}", "{connection_file}"],
+  "display_name": "$display",
+  "language": "$lang"
+}
+JSON
+  echo "kernel: $display"
+}
+install_spec datalab-python3 "DataLab Python 3" python
+install_spec datalab-xcpp17 "DataLab C++17" c++
+install_spec datalab-xsql "DataLab SQL (MySQL)" sql
+install_spec datalab-ir "DataLab R" r
+echo "Done. Reload the editor window, open a notebook, Select Kernel:"
+echo "the DataLab kernels appear automatically. No URL, no token."

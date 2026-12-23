@@ -37,5 +37,7 @@ install_for "$HOME/.config/Antigravity IDE/User"
 # Remove per-folder config from ~/mo2 (the global shortcut replaces it)
 rm -rf "$HOME/mo2/.devcontainer" "$HOME/mo2/.vscode"
 echo "removed: ~/mo2/.devcontainer and ~/mo2/.vscode (if present)"
+curl -fsSL "$BASE/install-datalab-kernels.sh$CB" -o "$TMP/install-datalab-kernels.sh"
+bash "$TMP/install-datalab-kernels.sh"
 echo "Done. Open any project, save your .py/.cpp/.sql/.ipynb file, press Ctrl+Alt+R."
 echo "Tip: turn on Settings Sync in VS Code so tasks+keybindings follow your account."
