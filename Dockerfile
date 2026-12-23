@@ -2,7 +2,7 @@
 # Python stack + a C++ (xeus-cling) Jupyter kernel.
 # The SQL kernel spec carries no credentials, so MYSQL_KERNEL_*
 # environment variables from Compose actually reach the kernel.
-FROM bnnasser/allspark-sql:v6
+FROM bnnasser/datalab:v6
 
 COPY --chown=jovyan:users kernel.py /opt/conda/share/jupyter/mysql_kernel/kernel.py
 COPY --chown=jovyan:users kernel.json /opt/conda/share/jupyter/kernels/xsql/kernel.json
