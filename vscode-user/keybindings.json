@@ -1,7 +1,9 @@
 [
   {
     "key": "ctrl+alt+r",
-    "command": "workbench.action.tasks.runTask",
-    "args": "DataLab: Run current file in container"
+    "command": "workbench.action.terminal.sendSequence",
+    "args": {
+      "text": "datalab-run \"${file}\" \"${workspaceFolder}\"\n"
+    }
   }
 ]
