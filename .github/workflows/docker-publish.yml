@@ -20,7 +20,7 @@ name: Docker publish
       version:
         description: "Version tag to publish alongside latest"
         type: string
-        default: "v7"
+        default: "v9"
 
 permissions:
   contents: read
@@ -82,7 +82,9 @@ jobs:
             test -f /opt/conda/share/jupyter/mysql_kernel/kernel.py
             jupyter kernelspec list | tee /tmp/kernels.txt
             grep -qi "xsql" /tmp/kernels.txt
-            echo "kernel spec OK"'
+            grep -qi "xcpp17" /tmp/kernels.txt
+            grep -qi "python3" /tmp/kernels.txt
+            echo "kernel specs OK (python3 + xsql + xcpp17)"'
 
       - name: Splitter tests inside the image
         run: |
@@ -90,6 +92,13 @@ jobs:
           docker run --rm --entrypoint python \
             -v "$GITHUB_WORKSPACE:/repo:ro" \
             allspark-sql:ci /repo/tests/test_splitter.py /repo/sakila-db.zip
+
+      - name: Data-science + C++ kernel tests inside the image
+        run: |
+          set -euo pipefail
+          docker run --rm --entrypoint python \
+            -v "$GITHUB_WORKSPACE:/repo:ro" \
+            allspark-sql:ci /repo/tests/test_kernels.py
 
       - name: Prepare CI MySQL (function creators + app grants)
         run: |
@@ -160,7 +169,7 @@ jobs:
           sbom: true
           labels: |
             org.opencontainers.image.title=allspark-sql
-            org.opencontainers.image.description=Jupyter + Spark notebook with a MySQL SQL kernel that loads dumps reliably
+            org.opencontainers.image.description=Jupyter + Spark + data-science Python + C++17 kernel + MySQL SQL kernel that loads dumps reliably
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
 
