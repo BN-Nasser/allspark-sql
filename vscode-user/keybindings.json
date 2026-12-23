@@ -1,9 +1,17 @@
 [
   {
     "key": "ctrl+alt+r",
-    "command": "workbench.action.terminal.sendSequence",
+    "command": "runCommands",
     "args": {
-      "text": "datalab-run \"${file}\" \"${workspaceFolder}\"\n"
+      "commands": [
+        "workbench.action.files.save",
+        {
+          "command": "workbench.action.terminal.sendSequence",
+          "args": {
+            "text": "datalab-run \"${file}\" \"${workspaceFolder}\"\n"
+          }
+        }
+      ]
     }
   }
 ]

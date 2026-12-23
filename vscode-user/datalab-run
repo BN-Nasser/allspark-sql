@@ -7,5 +7,25 @@ case "$f" in
   *.py)  docker run --rm --network host -v "$ws:/work" -w /work bnnasser/datalab:latest python "$rel" ;;
   *.cpp|*.cc|*.cxx) docker run --rm --network host -v "$ws:/work" -w /work bnnasser/datalab:latest bash -lc "/opt/conda/envs/cling/bin/clang++ -std=c++17 -g -O0 -Wall -I/opt/conda/envs/cling/include '$rel' -o /tmp/datalab-app && /tmp/datalab-app" ;;
   *.sql) docker run --rm --network host -e MYSQL_KERNEL_PASSWORD -v "$ws:/work" -w /work bnnasser/datalab:latest python -c "import pymysql,sys,os; sql=open(sys.argv[1]).read(); c=pymysql.connect(host='127.0.0.1',port=3306,user='app',password=os.environ.get('MYSQL_KERNEL_PASSWORD',''),autocommit=True); cur=c.cursor(); [print(cur.fetchall()) if cur.description else None for stmt in sql.split(';') if stmt.strip() and not cur.execute(stmt)]" "$rel" ;;
-  *) echo "Unsupported file type: $f (use .py, .cpp or .sql)" ;;
+  *.ipynb)
+    # Run every cell with the notebook's own kernel (python3 / xcpp17 /
+    # xsql / ir) inside the container; outputs are written back into
+    # the .ipynb so the editor shows them. Unknown/local kernel names
+    # fall back to the container's python3.
+    kernel="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("metadata",{}).get("kernelspec",{}).get("name","python3"))' "$f" 2>/dev/null || echo python3)"
+    case "$kernel" in python3|xcpp14|xcpp17|xsql|ir) ;; *) kernel=python3 ;; esac
+    # SQL kernel password: terminal env first, else borrow it (never
+    # printed) from the already-running datalab/jupyter container.
+    if [ -z "${MYSQL_KERNEL_PASSWORD:-}" ]; then
+      cid="$(docker ps --filter ancestor=bnnasser/datalab:latest --format '{{.ID}}' 2>/dev/null | head -1)"
+      if [ -n "$cid" ]; then
+        MYSQL_KERNEL_PASSWORD="$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$cid" 2>/dev/null | sed -n 's/^MYSQL_KERNEL_PASSWORD=//p' | head -1)"
+        export MYSQL_KERNEL_PASSWORD
+      fi
+    fi
+    echo "Running notebook with kernel '$kernel' in bnnasser/datalab ..."
+    docker run --rm --network host -e MYSQL_KERNEL_PASSWORD -e MYSQL_KERNEL_HOST=127.0.0.1 -e REL="$rel" -e KERNEL="$kernel" -v "$ws:/work" -w /work bnnasser/datalab:latest bash -lc 'cd "$(dirname "$REL")" && python -m jupyter nbconvert --to notebook --execute --inplace --allow-errors --ExecutePreprocessor.timeout=-1 --ExecutePreprocessor.kernel_name="$KERNEL" "$(basename "$REL")"'
+    echo "Notebook done: outputs saved into $rel"
+    ;;
+  *) echo "Unsupported file type: $f (use .py, .cpp, .sql or .ipynb)" ;;
 esac

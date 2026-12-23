@@ -7,6 +7,10 @@ BASE="https://raw.githubusercontent.com/BN-Nasser/allspark-sql/main/vscode-user"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 curl -fsSL "$BASE/tasks.json" -o "$TMP/tasks.json"
 curl -fsSL "$BASE/keybindings.json" -o "$TMP/keybindings.json"
+curl -fsSL "$BASE/datalab-run" -o "$TMP/datalab-run"
+mkdir -p "$HOME/.local/bin"
+install -m 0755 "$TMP/datalab-run" "$HOME/.local/bin/datalab-run"
+echo "installed: ~/.local/bin/datalab-run"
 
 install_for() {
   local dir="$1"
@@ -27,10 +31,10 @@ PY
   echo "installed: $dir"
 }
 install_for "$HOME/.config/Code/User"
-install_for "$HOME/.config/Antigravity/User"
+install_for "$HOME/.config/Antigravity IDE/User"
 
 # Remove per-folder config from ~/mo2 (the global shortcut replaces it)
 rm -rf "$HOME/mo2/.devcontainer" "$HOME/mo2/.vscode"
 echo "removed: ~/mo2/.devcontainer and ~/mo2/.vscode (if present)"
-echo "Done. Open any project, save your .py/.cpp/.sql file, press Ctrl+Alt+R."
+echo "Done. Open any project, save your .py/.cpp/.sql/.ipynb file, press Ctrl+Alt+R."
 echo "Tip: turn on Settings Sync in VS Code so tasks+keybindings follow your account."
