@@ -1,5 +1,5 @@
 # Build, test and (on manual dispatch with publish=true) publish
-# bnnasser/allspark-sql to Docker Hub.
+# bnnasser/datalab to Docker Hub.
 #
 # Order is a hard rule: build+test must pass before anything is pushed. The
 # Docker Hub overview step runs before the push and says loudly what it did, but
@@ -30,7 +30,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  IMAGE: bnnasser/allspark-sql
+  IMAGE: bnnasser/datalab
   # Throwaway credentials for the ephemeral CI MySQL service only.
   CI_MYSQL_ROOT_PASSWORD: ci-root-only
   CI_MYSQL_PASSWORD: ci-app-only
