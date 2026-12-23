@@ -13,5 +13,10 @@
         }
       ]
     }
+  },
+  {
+    "key": "ctrl+alt+r",
+    "command": "notebook.cell.execute",
+    "when": "notebookEditorFocused"
   }
 ]
