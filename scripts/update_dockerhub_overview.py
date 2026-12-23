@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ensure bnnasser/allspark-sql exists on Docker Hub WITH its premium
+"""Ensure bnnasser/datalab exists on Docker Hub WITH its premium
 overview before any image is pushed, so no image ever appears without an
 overview (Mohamed's hard rule).
 
@@ -25,7 +25,7 @@ USER = os.environ.get("DOCKERHUB_USERNAME", "").strip()
 PAT = os.environ.get("DOCKERHUB_TOKEN", "")
 NAMESPACE = os.environ.get("DOCKERHUB_NAMESPACE", USER).strip()
 
-REPO_NAME = "allspark-sql"
+REPO_NAME = os.environ.get("DOCKERHUB_REPO", "datalab").strip()
 OVERVIEW_PATH = Path(__file__).resolve().parent.parent / "docs" / "docker-hub-overview.md"
 DESCRIPTION = "Jupyter + Spark notebook with a MySQL SQL kernel that loads dumps reliably"
 
