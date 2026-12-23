@@ -24,7 +24,7 @@ DS_LIBRARIES = [
     "sklearn", "statsmodels", "sympy", "networkx",
     "xgboost", "lightgbm",
     "polars", "pyarrow", "openpyxl", "xlrd",
-    "sqlalchemy", "psycopg2", "duckdb", "pymysql",
+    "sqlalchemy", "psycopg2", "duckdb", "pymysql", "debugpy",
     "bokeh", "altair", "ipywidgets", "tqdm", "joblib",
 ]
 
@@ -105,7 +105,7 @@ def main():
         "df = pd.DataFrame({'x': [1, 2, 3, 4], 'y': [2, 4, 6, 8]})\n"
         "assert int(df['y'].sum()) == 20\n"
         "assert pl.DataFrame(df).height == 4\n"
-        "assert duckdb.sql('SELECT sum(y) FROM df').fetchone()[0] == 20\n"
+        "assert duckdb.sql('SELECT sum(y) FROM df').fetchall()[0][0] == 20\n"
         "X = df[['x']].values; y = df['y'].values\n"
         "for model in (LinearRegression(), XGBRegressor(n_estimators=5), LGBMRegressor(n_estimators=5, verbose=-1)):\n"
         "    model.fit(X, y); assert abs(float(model.predict([[5]])[0]) - 10) < 3\n"

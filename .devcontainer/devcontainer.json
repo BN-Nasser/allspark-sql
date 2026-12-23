@@ -1,0 +1,28 @@
+{
+  "name": "DataLab (Python + C++ + SQL)",
+  "image": "bnnasser/datalab:latest",
+  "workspaceFolder": "/home/jovyan/work",
+  "remoteUser": "jovyan",
+  "overrideCommand": true,
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-python.vscode-pylance",
+        "ms-vscode.cpptools",
+        "ms-toolsai.jupyter"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "/opt/conda/bin/python",
+        "C_Cpp.default.compilerPath": "/opt/conda/envs/cling/bin/clang++",
+        "C_Cpp.default.cppStandard": "c++17",
+        "editor.formatOnSave": false
+      }
+    }
+  },
+  "forwardPorts": [8888],
+  "portsAttributes": {
+    "8888": { "label": "JupyterLab" }
+  },
+  "postCreateCommand": "jupyter kernelspec list && python --version && /opt/conda/envs/cling/bin/clang++ --version | head -1"
+}

@@ -22,7 +22,7 @@ RUN mamba install -y -c conda-forge \
       xgboost lightgbm \
       polars pyarrow openpyxl xlrd \
       sqlalchemy psycopg2 duckdb \
-      bokeh altair ipywidgets tqdm joblib \
+      bokeh altair ipywidgets tqdm joblib debugpy \
  && mamba clean --all -f -y \
  && fix-permissions /opt/conda
 
@@ -39,7 +39,7 @@ RUN mamba install -y -c conda-forge \
 RUN mamba create -y -n cling -c conda-forge \
       xeus-cling \
       boost eigen fmt spdlog nlohmann_json \
-      xtensor xsimd cxxopts doctest gtest catch2 \
+      xtensor xsimd cxxopts doctest gtest catch2 gdb \
  && /opt/conda/bin/jupyter kernelspec install --sys-prefix \
       /opt/conda/envs/cling/share/jupyter/kernels/xcpp14 \
  && /opt/conda/bin/jupyter kernelspec install --sys-prefix \
