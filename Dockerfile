@@ -44,6 +44,7 @@ RUN mamba create -y -n cling -c conda-forge \
       /opt/conda/envs/cling/share/jupyter/kernels/xcpp14 \
  && /opt/conda/bin/jupyter kernelspec install --sys-prefix \
       /opt/conda/envs/cling/share/jupyter/kernels/xcpp17 \
+ && ln -sfn /opt/conda/envs/cling/include/eigen3/Eigen /opt/conda/envs/cling/include/Eigen \
  && mamba clean --all -f -y \
  && fix-permissions /opt/conda
 USER jovyan
