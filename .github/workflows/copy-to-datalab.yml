@@ -25,8 +25,13 @@ jobs:
           set -euo pipefail
           for tag in v1 v2 v3 v4 v5 v6 v7 v8 v9 latest; do
             a=$(docker buildx imagetools inspect "bnnasser/allspark-sql:$tag" --format '{{.Manifest.Digest}}')
-            b=$(docker buildx imagetools inspect "bnnasser/datalab:$tag" --format '{{.Manifest.Digest}}')
+            b_json=$(docker buildx imagetools inspect "bnnasser/datalab:$tag" --format '{{json .Manifest}}')
+            b=$(printf '%s' "$b_json" | jq -r --arg old "$a" '[.. | .digest? // empty] | if index($old) then $old else (.[0] // "") end')
             echo "$tag old=$a new=$b"
+            case "$b_json" in
+              *"$a"*) ;;
+              *) echo "old digest $a not present in new manifest for $tag"; exit 1 ;;
+            esac
             test "$a" = "$b"
           done
           echo "ALL DIGESTS MATCH"
