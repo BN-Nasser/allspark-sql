@@ -124,13 +124,13 @@ def main():
         '#define FMT_HEADER_ONLY\n'
         '#include <fmt/format.h>\n'
         '#include <boost/lexical_cast.hpp>\n'
-        '#include <range/v3/numeric/accumulate.hpp>\n'
+        '#include <numeric>\n'
         '#include <vector>\n'
         'nlohmann::json j = {{"answer", 42}};\n'
         'Eigen::Vector3d v(1, 2, 3);\n'
         'std::vector<int> xs{1, 2, 3, 4};\n'
         'std::cout << fmt::format("CPP_OK {} {} {} {}", j["answer"].get<int>(), '
-        '(int)v.sum(), ranges::accumulate(xs, 0), '
+        '(int)v.sum(), std::accumulate(xs.begin(), xs.end(), 0), '
         'boost::lexical_cast<int>("7")) << std::endl;',
         expect="CPP_OK 42 6 10 7",
     )

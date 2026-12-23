@@ -88,7 +88,7 @@ the notebook:
 | Kernel | What you get |
 |---|---|
 | **Python 3** | Premium data-science stack: NumPy, Pandas, Matplotlib, Seaborn, Plotly, SciPy, scikit-learn, statsmodels, SymPy, NetworkX, XGBoost, LightGBM, Polars, PyArrow, openpyxl/xlrd, SQLAlchemy, psycopg2, DuckDB, Bokeh, Altair, ipywidgets, tqdm, joblib — on top of Spark 3.4 (PySpark) |
-| **C++17** (also C++14) | xeus-cling interactive C++ with Boost, Eigen, fmt, spdlog, nlohmann/json, xtensor/xsimd, range-v3, cxxopts, doctest, GoogleTest and Catch2 headers ready to `#include` — curated for learning C++ and small projects, no heavyweight stacks |
+| **C++17** (also C++14) | xeus-cling interactive C++ with Boost, Eigen, fmt, spdlog, nlohmann/json, xtensor/xsimd, cxxopts, doctest, GoogleTest and Catch2 headers ready to `#include` — curated for learning C++ and small projects, no heavyweight stacks |
 | **SQL (MySQL)** | The custom kernel described below: SQL cells, result grids, dump loading with `USE <name>;` |
 | **R** | IRkernel, inherited from the Jupyter docker-stacks base |
 

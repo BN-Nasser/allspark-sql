@@ -39,7 +39,7 @@ RUN mamba install -y -c conda-forge \
 RUN mamba create -y -n cling -c conda-forge \
       xeus-cling \
       boost eigen fmt spdlog nlohmann_json \
-      xtensor xsimd range-v3 cxxopts doctest gtest catch2 \
+      xtensor xsimd cxxopts doctest gtest catch2 \
  && /opt/conda/bin/jupyter kernelspec install --sys-prefix \
       /opt/conda/envs/cling/share/jupyter/kernels/xcpp14 \
  && /opt/conda/bin/jupyter kernelspec install --sys-prefix \
