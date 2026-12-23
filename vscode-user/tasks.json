@@ -2,24 +2,47 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "DataLab: Run current file in container",
+      "type": "shell",
+      "command": "f=\"${relativeFile}\"; case \"$f\" in *.py) docker run --rm --network host -v \"${workspaceFolder}:/work\" -w /work bnnasser/datalab:latest python \"$f\";; *.cpp|*.cc|*.cxx) docker run --rm --network host -v \"${workspaceFolder}:/work\" -w /work bnnasser/datalab:latest bash -lc \"/opt/conda/envs/cling/bin/clang++ -std=c++17 -g -O0 -Wall -I/opt/conda/envs/cling/include '$f' -o /tmp/datalab-app && /tmp/datalab-app\";; *.sql) docker run --rm --network host -e MYSQL_KERNEL_PASSWORD -v \"${workspaceFolder}:/work\" -w /work bnnasser/datalab:latest python -c \"import pymysql,sys,os; sql=open(sys.argv[1]).read(); c=pymysql.connect(host='127.0.0.1',port=3306,user='app',password=os.environ.get('MYSQL_KERNEL_PASSWORD',''),autocommit=True); cur=c.cursor(); [print(cur.fetchall()) if cur.description else None for stmt in sql.split(';') if stmt.strip() and not cur.execute(stmt)]\" \"$f\";; *) echo \"Unsupported file type: $f (use .py, .cpp or .sql)\";; esac",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
       "label": "DataLab: Run Python file in container",
       "type": "shell",
       "command": "docker run --rm --network host -v \"${workspaceFolder}:/work\" -w /work bnnasser/datalab:latest python \"${relativeFile}\"",
-      "presentation": { "reveal": "always", "panel": "shared", "clear": true },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true
+      },
       "problemMatcher": []
     },
     {
       "label": "DataLab: Build+Run C++ file in container",
       "type": "shell",
       "command": "docker run --rm --network host -v \"${workspaceFolder}:/work\" -w /work bnnasser/datalab:latest bash -lc '/opt/conda/envs/cling/bin/clang++ -std=c++17 -g -O0 -Wall -I/opt/conda/envs/cling/include \"${relativeFile}\" -o /tmp/datalab-app && /tmp/datalab-app'",
-      "presentation": { "reveal": "always", "panel": "shared", "clear": true },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true
+      },
       "problemMatcher": []
     },
     {
       "label": "DataLab: Run SQL file in container",
       "type": "shell",
       "command": "docker run --rm --network host -e MYSQL_KERNEL_PASSWORD -v \"${workspaceFolder}:/work\" -w /work bnnasser/datalab:latest python -c \"import pymysql,sys,os; sql=open(sys.argv[1]).read(); c=pymysql.connect(host='127.0.0.1',port=3306,user='app',password=os.environ.get('MYSQL_KERNEL_PASSWORD',''),autocommit=True); cur=c.cursor(); [print(cur.fetchall()) if cur.description else None for stmt in sql.split(';') if stmt.strip() and not cur.execute(stmt)]\" \"${relativeFile}\"",
-      "presentation": { "reveal": "always", "panel": "shared", "clear": true },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true
+      },
       "problemMatcher": []
     }
   ]

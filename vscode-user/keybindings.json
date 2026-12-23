@@ -1,0 +1,7 @@
+[
+  {
+    "key": "ctrl+alt+r",
+    "command": "workbench.action.tasks.runTask",
+    "args": "DataLab: Run current file in container"
+  }
+]
