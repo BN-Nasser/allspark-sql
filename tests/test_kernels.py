@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""Verify the v9 kernels inside the image: data-science Python + C++.
+
+Run inside the image (CI does this before any publish):
+
+    python /repo/tests/test_kernels.py
+
+Checks, in order:
+  1. Every premium data-science library imports and reports a version.
+  2. Jupyter sees the python3, xsql (SQL) and xcpp17 (C++) kernelspecs.
+  3. A real Python cell (pandas + plotly + seaborn) executes via
+     jupyter_client and returns the expected output.
+  4. A real C++17 cell (std + nlohmann/json + Eigen) executes via
+     jupyter_client and returns the expected output.
+
+Exits nonzero on the first failure, naming what failed.
+"""
+import importlib
+import sys
+
+DS_LIBRARIES = [
+    # module name -> why it is here
+    "numpy", "pandas", "matplotlib", "seaborn", "plotly", "scipy",
+    "sklearn", "statsmodels", "sympy", "networkx",
+    "xgboost", "lightgbm",
+    "polars", "pyarrow", "openpyxl", "xlrd",
+    "sqlalchemy", "psycopg2", "duckdb", "pymysql",
+    "bokeh", "altair", "ipywidgets", "tqdm", "joblib",
+]
+
+REQUIRED_KERNELS = {"python3", "xsql", "xcpp17"}
+
+
+def check_imports():
+    print("== data-science imports ==")
+    for name in DS_LIBRARIES:
+        module = importlib.import_module(name)
+        version = getattr(module, "__version__", "?")
+        print(f"  {name:14s} {version}")
+    print(f"  all {len(DS_LIBRARIES)} libraries import OK")
+
+
+def check_kernelspecs():
+    from jupyter_client.kernelspec import KernelSpecManager
+
+    specs = KernelSpecManager().get_all_specs()
+    print("== kernelspecs ==")
+    for name in sorted(specs):
+        print(f"  {name:10s} {specs[name]['spec']['display_name']}")
+    missing = REQUIRED_KERNELS - set(specs)
+    if missing:
+        raise SystemExit(f"FAIL: missing kernelspecs: {sorted(missing)}")
+    print("  python3 + xsql + xcpp17 present")
+
+
+def run_cell(kernel_name, code, expect, timeout=180):
+    """Execute one cell on a real kernel; assert `expect` in its output."""
+    from jupyter_client import KernelManager
+
+    km = KernelManager(kernel_name=kernel_name)
+    km.start_kernel()
+    client = km.client()
+    client.start_channels()
+    try:
+        client.wait_for_ready(timeout=timeout)
+        msg_id = client.execute(code)
+        output = []
+        while True:
+            msg = client.get_iopub_msg(timeout=timeout)
+            if msg["parent_header"].get("msg_id") != msg_id:
+                continue
+            msg_type, content = msg["msg_type"], msg["content"]
+            if msg_type == "stream":
+                output.append(content["text"])
+            elif msg_type in ("execute_result", "display_data"):
+                output.append(content["data"].get("text/plain", ""))
+            elif msg_type == "error":
+                raise SystemExit(
+                    f"FAIL: {kernel_name} cell errored: "
+                    f"{content['ename']}: {content['evalue']}")
+            elif msg_type == "status" and content["execution_state"] == "idle":
+                break
+        text = "".join(output)
+        print(f"== {kernel_name} cell output ==\n{text.strip()}")
+        if expect not in text:
+            raise SystemExit(
+                f"FAIL: {kernel_name} output lacks {expect!r}")
+    finally:
+        client.stop_channels()
+        km.shutdown_kernel(now=True)
+
+
+def main():
+    check_imports()
+    check_kernelspecs()
+    run_cell(
+        "python3",
+        "import pandas as pd, plotly.express as px, seaborn as sns\n"
+        "df = pd.DataFrame({'x': [1, 2, 3], 'y': [4, 5, 6]})\n"
+        "print('PY_OK', int(df['y'].sum()), px.__name__, sns.__name__)",
+        expect="PY_OK 15",
+    )
+    run_cell(
+        "xcpp17",
+        '#include <iostream>\n'
+        '#include <nlohmann/json.hpp>\n'
+        '#include <Eigen/Dense>\n'
+        'nlohmann::json j = {{"answer", 42}};\n'
+        'Eigen::Vector3d v(1, 2, 3);\n'
+        'std::cout << "CPP_OK " << j["answer"].get<int>() << " " '
+        '<< v.sum() << std::endl;',
+        expect="CPP_OK 42 6",
+    )
+    print("ALL KERNEL TESTS PASS")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

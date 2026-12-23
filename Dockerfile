@@ -1,8 +1,49 @@
-# allspark-sql: v6 base with the fixed SQL kernel (dump loading) and a
-# kernel spec that carries no credentials, so MYSQL_KERNEL_* environment
-# variables from Compose actually reach the kernel.
+# allspark-sql v9: v6 base + fixed SQL kernel + premium data-science
+# Python stack + a C++ (xeus-cling) Jupyter kernel.
+# The SQL kernel spec carries no credentials, so MYSQL_KERNEL_*
+# environment variables from Compose actually reach the kernel.
 FROM bnnasser/allspark-sql:v6
 
 COPY --chown=jovyan:users kernel.py /opt/conda/share/jupyter/mysql_kernel/kernel.py
 COPY --chown=jovyan:users kernel.json /opt/conda/share/jupyter/kernels/xsql/kernel.json
 RUN chmod 644 /opt/conda/share/jupyter/mysql_kernel/kernel.py /opt/conda/share/jupyter/kernels/xsql/kernel.json
+
+# --- Data-science stack for the Python kernel ---------------------------
+# The all-spark base already ships numpy/pandas/matplotlib/scipy/
+# scikit-learn/seaborn; mamba treats already-satisfied specs as no-ops,
+# so this layer only adds what is missing and completes the set.
+# python and numpy are pinned to the lines Spark 3.4 was built against
+# (py3.11, numpy<2) so the solve cannot silently upgrade the platform.
+USER root
+RUN mamba install -y -c conda-forge \
+      'python=3.11' 'numpy<2' \
+      numpy pandas matplotlib seaborn plotly scipy scikit-learn \
+      statsmodels sympy networkx \
+      xgboost lightgbm \
+      polars pyarrow openpyxl xlrd \
+      sqlalchemy psycopg2 duckdb \
+      bokeh altair ipywidgets tqdm joblib \
+ && mamba clean --all -f -y \
+ && fix-permissions /opt/conda
+
+# --- C++ kernel (xeus-cling) in its own conda env -----------------------
+# Upstream recommends a fresh env for xeus-cling: its cling/ZeroMQ pins
+# can conflict with a full Jupyter/Spark env, and a separate env cannot
+# downgrade Python or Spark. The kernelspecs are then registered into
+# the base prefix so JupyterLab lists C++14/C++17 next to Python/SQL/R.
+# Curated for learning C++ and small projects: std fluency first,
+# friendly essentials (fmt, nlohmann/json, Boost, Eigen/xtensor for
+# later data work, gtest/catch2/doctest for testing habits).
+# Header-heavy libraries are cheap; heavyweight stacks (OpenCV, Qt,
+# Armadillo) are deliberately left out and can be added on demand.
+RUN mamba create -y -n cling -c conda-forge \
+      xeus-cling \
+      boost eigen fmt spdlog nlohmann_json \
+      xtensor xsimd range-v3 cxxopts doctest gtest catch2 \
+ && /opt/conda/bin/jupyter kernelspec install --sys-prefix \
+      /opt/conda/envs/cling/share/jupyter/kernels/xcpp14 \
+ && /opt/conda/bin/jupyter kernelspec install --sys-prefix \
+      /opt/conda/envs/cling/share/jupyter/kernels/xcpp17 \
+ && mamba clean --all -f -y \
+ && fix-permissions /opt/conda
+USER jovyan

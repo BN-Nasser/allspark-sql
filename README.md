@@ -81,6 +81,45 @@ docker compose exec mysql-db mysql -uroot -p \
   -e "GRANT ALL PRIVILEGES ON sakila.* TO 'app'@'%';"
 ```
 
+## Kernels included
+
+One image, every notebook you need — pick the kernel when you create
+the notebook:
+
+| Kernel | What you get |
+|---|---|
+| **Python 3** | Premium data-science stack: NumPy, Pandas, Matplotlib, Seaborn, Plotly, SciPy, scikit-learn, statsmodels, SymPy, NetworkX, XGBoost, LightGBM, Polars, PyArrow, openpyxl/xlrd, SQLAlchemy, psycopg2, DuckDB, Bokeh, Altair, ipywidgets, tqdm, joblib — on top of Spark 3.4 (PySpark) |
+| **C++17** (also C++14) | xeus-cling interactive C++ with Boost, Eigen, fmt, spdlog, nlohmann/json, xtensor/xsimd, range-v3, cxxopts, doctest, GoogleTest and Catch2 headers ready to `#include` — curated for learning C++ and small projects, no heavyweight stacks |
+| **SQL (MySQL)** | The custom kernel described below: SQL cells, result grids, dump loading with `USE <name>;` |
+| **R** | IRkernel, inherited from the Jupyter docker-stacks base |
+
+```python
+import pandas as pd, plotly.express as px, seaborn as sns
+df = pd.DataFrame({"x": [1, 2, 3], "y": [4, 5, 6]})
+px.line(df, x="x", y="y").show()
+```
+
+First C++ cell (pick the **C++17** kernel):
+
+```cpp
+#include <iostream>
+std::cout << "Hello, C++!" << std::endl;
+```
+
+When you are ready for libraries:
+
+```cpp
+#include <nlohmann/json.hpp>
+#include <Eigen/Dense>
+nlohmann::json j = {{"answer", 42}};
+Eigen::Vector3d v(1, 2, 3);
+std::cout << j["answer"] << " " << v.sum() << std::endl;
+```
+
+Every release is verified in CI before publishing: the data-science
+libraries import, a Python cell and a real C++17 cell execute, and the
+sakila dump loads into MySQL 8 with the expected row counts.
+
 ## Using the SQL kernel
 
 Create a notebook with the **SQL (MySQL)** kernel. The connection opens
@@ -138,7 +177,7 @@ does when executing a `.sql` file:
 | `MYSQL_KERNEL_HOST` | `mysql-db` | MySQL host the kernel connects to |
 | `MYSQL_KERNEL_PORT` | `3306` | MySQL port |
 | `MYSQL_KERNEL_USER` | `app` | MySQL user |
-| `MYSQL_KERNEL_PASSWORD` | *(built-in fallback)* | MySQL password — **always set this explicitly** |
+| `MYSQL_KERNEL_PASSWORD` | *(none)* | MySQL password — **always set this explicitly** |
 | `MYSQL_KERNEL_DATABASE` | `course` | Database selected at kernel start |
 | `SQL_DATA_DIR` | `/home/jovyan` | Folder scanned for database dumps |
 | `JUPYTER_TOKEN` | *(generated)* | Token for the Jupyter web UI |
@@ -147,14 +186,15 @@ does when executing a `.sql` file:
 
 | Tag | Contents |
 |---|---|
-| `latest`, `v7` | Current release: fixed O(n) DELIMITER-aware dump loader (kernel 1.2) |
+| `latest`, `v9` | Current release: premium data-science Python stack + C++17/C++14 kernels + fixed O(n) DELIMITER-aware dump loader (SQL kernel 1.2.1) |
+| `v8` | SQL kernel takes its password from the environment (credential-free kernel spec) |
+| `v7` | Fixed O(n) DELIMITER-aware dump loader (SQL kernel 1.2) |
 | `v6` | Previous release; loader stalls on large dumps such as sakila |
 | `v5` … `v1` | Older releases, kept for rollback |
 
 ## Security notes
 
-- Always set `MYSQL_KERNEL_PASSWORD` (and `JUPYTER_TOKEN`) yourself; never
-  rely on any built-in fallback password, and never commit a real `.env`.
+- Always set `MYSQL_KERNEL_PASSWORD` (and `JUPYTER_TOKEN`) yourself; never commit a real `.env`.
 - The Compose example binds Jupyter to `127.0.0.1` only. Jupyter gives
   code execution to anyone who can reach it — do not publish port 8888 to
   the internet without proper authentication and TLS in front of it.
@@ -166,25 +206,27 @@ does when executing a `.sql` file:
 
 ## Development
 
-This repo carries the kernel and its release pipeline. The image is built
-on top of the previous published image, replacing only the kernel:
-
-```dockerfile
-FROM bnnasser/allspark-sql:v6
-COPY --chown=jovyan:users kernel.py /opt/conda/share/jupyter/mysql_kernel/kernel.py
-```
+This repo carries the kernels and the release pipeline. The image is
+built on top of the previous published image: the SQL kernel is
+replaced, the data-science stack is completed with mamba (already
+installed packages are no-ops; Python/NumPy stay on the lines Spark 3.4
+was built against), and xeus-cling goes into its own `cling` conda env
+— as upstream recommends — with its C++14/C++17 kernelspecs registered
+into the base prefix, so it can never downgrade Python or Spark.
 
 Tests (also run in CI before any publish):
 
 ```bash
 python3 tests/test_splitter.py /path/to/sakila-db.zip   # no MySQL needed
-# inside the image, against a MySQL 8 server:
-python tests/test_kernel_load.py /path/to/sakila-db.zip
+# inside the image:
+python tests/test_kernels.py                            # DS imports + Python/C++ cells
+python tests/test_kernel_load.py /path/to/sakila-db.zip # against a MySQL 8 server
 ```
 
 Publishing is manual (`workflow_dispatch` with `publish=true`): build +
-splitter tests + a real sakila load test against MySQL 8 must pass, the
-Docker Hub overview is updated and verified, and only then are `v7` and
+splitter tests, data-science/C++ kernel tests and a real sakila
+load test against MySQL 8 must pass, the
+Docker Hub overview is updated and verified, and only then are the version tag and
 `latest` pushed.
 
 ## License
