@@ -37,7 +37,7 @@ RUN mamba install -y -c conda-forge \
 # Header-heavy libraries are cheap; heavyweight stacks (OpenCV, Qt,
 # Armadillo) are deliberately left out and can be added on demand.
 RUN mamba create -y -n cling -c conda-forge \
-      xeus-cling \
+      xeus-cling 'libstdcxx-ng=12' 'libgcc-ng=12' \
       boost eigen fmt spdlog nlohmann_json \
       xtensor xsimd cxxopts doctest gtest catch2 gdb \
  && /opt/conda/bin/jupyter kernelspec install --sys-prefix \

@@ -75,9 +75,11 @@ def run_cell(kernel_name, code, expect, timeout=180):
             elif msg_type in ("execute_result", "display_data"):
                 output.append(content["data"].get("text/plain", ""))
             elif msg_type == "error":
+                tb = "\n".join(content.get("traceback", []))
                 raise SystemExit(
                     f"FAIL: {kernel_name} cell errored: "
-                    f"{content['ename']}: {content['evalue']}")
+                    f"{content['ename']}: {content['evalue']}\n{tb}\n"
+                    f"output so far: {''.join(output)}")
             elif msg_type == "status" and content["execution_state"] == "idle":
                 break
         text = "".join(output)
