@@ -4,10 +4,11 @@
 # config from ~/mo2. Idempotent; backs up anything it touches.
 set -euo pipefail
 BASE="https://raw.githubusercontent.com/BN-Nasser/allspark-sql/main/vscode-user"
+CB="?x=$(date +%s)"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
-curl -fsSL "$BASE/tasks.json" -o "$TMP/tasks.json"
-curl -fsSL "$BASE/keybindings.json" -o "$TMP/keybindings.json"
-curl -fsSL "$BASE/datalab-run" -o "$TMP/datalab-run"
+curl -fsSL "$BASE/tasks.json$CB" -o "$TMP/tasks.json"
+curl -fsSL "$BASE/keybindings.json$CB" -o "$TMP/keybindings.json"
+curl -fsSL "$BASE/datalab-run$CB" -o "$TMP/datalab-run"
 mkdir -p "$HOME/.local/bin"
 install -m 0755 "$TMP/datalab-run" "$HOME/.local/bin/datalab-run"
 echo "installed: ~/.local/bin/datalab-run"
