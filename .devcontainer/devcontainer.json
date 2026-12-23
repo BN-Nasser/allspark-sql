@@ -1,7 +1,7 @@
 {
   "name": "DataLab (Python + C++ + SQL)",
   "image": "bnnasser/datalab:latest",
-  "workspaceFolder": "/home/jovyan/work",
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
   "remoteUser": "jovyan",
   "overrideCommand": true,
   "customizations": {
