@@ -95,21 +95,44 @@ def main():
     check_kernelspecs()
     run_cell(
         "python3",
-        "import pandas as pd, plotly.express as px, seaborn as sns\n"
-        "df = pd.DataFrame({'x': [1, 2, 3], 'y': [4, 5, 6]})\n"
-        "print('PY_OK', int(df['y'].sum()), px.__name__, sns.__name__)",
-        expect="PY_OK 15",
+        "import numpy as np, pandas as pd, polars as pl, duckdb\n"
+        "import matplotlib; matplotlib.use('Agg')\n"
+        "import matplotlib.pyplot as plt, seaborn as sns, plotly.express as px\n"
+        "import networkx as nx, sympy as sp\n"
+        "from sklearn.linear_model import LinearRegression\n"
+        "from xgboost import XGBRegressor\n"
+        "from lightgbm import LGBMRegressor\n"
+        "df = pd.DataFrame({'x': [1, 2, 3, 4], 'y': [2, 4, 6, 8]})\n"
+        "assert int(df['y'].sum()) == 20\n"
+        "assert pl.DataFrame(df).height == 4\n"
+        "assert duckdb.sql('SELECT sum(y) FROM df').fetchone()[0] == 20\n"
+        "X = df[['x']].values; y = df['y'].values\n"
+        "for model in (LinearRegression(), XGBRegressor(n_estimators=5), LGBMRegressor(n_estimators=5, verbose=-1)):\n"
+        "    model.fit(X, y); assert abs(float(model.predict([[5]])[0]) - 10) < 3\n"
+        "fig, ax = plt.subplots(); sns.scatterplot(data=df, x='x', y='y', ax=ax); plt.close(fig)\n"
+        "assert px.scatter(df, x='x', y='y') is not None\n"
+        "assert nx.Graph([(1, 2), (2, 3)]).number_of_edges() == 2\n"
+        "assert sp.expand((sp.Symbol('x') + 1) ** 2) is not None\n"
+        "print('PY_OK', int(np.arange(5).sum()))",
+        expect="PY_OK 10",
     )
     run_cell(
         "xcpp17",
         '#include <iostream>\n'
         '#include <nlohmann/json.hpp>\n'
         '#include <Eigen/Dense>\n'
+        '#define FMT_HEADER_ONLY\n'
+        '#include <fmt/format.h>\n'
+        '#include <boost/lexical_cast.hpp>\n'
+        '#include <range/v3/numeric/accumulate.hpp>\n'
+        '#include <vector>\n'
         'nlohmann::json j = {{"answer", 42}};\n'
         'Eigen::Vector3d v(1, 2, 3);\n'
-        'std::cout << "CPP_OK " << j["answer"].get<int>() << " " '
-        '<< v.sum() << std::endl;',
-        expect="CPP_OK 42 6",
+        'std::vector<int> xs{1, 2, 3, 4};\n'
+        'std::cout << fmt::format("CPP_OK {} {} {} {}", j["answer"].get<int>(), '
+        '(int)v.sum(), ranges::accumulate(xs, 0), '
+        'boost::lexical_cast<int>("7")) << std::endl;',
+        expect="CPP_OK 42 6 10 7",
     )
     print("ALL KERNEL TESTS PASS")
     return 0
