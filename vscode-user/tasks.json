@@ -8,7 +8,9 @@
       "presentation": {
         "reveal": "always",
         "panel": "shared",
-        "clear": true
+        "clear": true,
+        "echo": false,
+        "close": false
       },
       "problemMatcher": [],
       "options": {
@@ -27,7 +29,9 @@
       "presentation": {
         "reveal": "always",
         "panel": "shared",
-        "clear": true
+        "clear": true,
+        "echo": false,
+        "close": false
       },
       "problemMatcher": [],
       "options": {
@@ -46,7 +50,9 @@
       "presentation": {
         "reveal": "always",
         "panel": "shared",
-        "clear": true
+        "clear": true,
+        "echo": false,
+        "close": false
       },
       "problemMatcher": [],
       "options": {
@@ -65,7 +71,9 @@
       "presentation": {
         "reveal": "always",
         "panel": "shared",
-        "clear": true
+        "clear": true,
+        "echo": false,
+        "close": false
       },
       "problemMatcher": [],
       "options": {
