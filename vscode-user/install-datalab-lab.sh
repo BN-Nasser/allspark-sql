@@ -5,6 +5,8 @@ CB="?x=$(date +%s)"
 mkdir -p "$HOME/.local/bin" "$HOME/.local/share/applications"
 curl -fsSL "$BASE/datalab-lab$CB" -o "$HOME/.local/bin/datalab-lab"
 chmod +x "$HOME/.local/bin/datalab-lab"
+curl -fsSL "$BASE/datalab$CB" -o "$HOME/.local/bin/datalab"
+chmod +x "$HOME/.local/bin/datalab"
 cat > "$HOME/.local/share/applications/datalab-lab.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
@@ -15,4 +17,4 @@ Icon=jupyter
 Terminal=false
 Categories=Development;Science;
 DESKTOP
-echo "Done. Run: datalab-lab  (or find 'DataLab JupyterLab' in your apps)"
+echo "Done. Run: datalab start  |  datalab stop  (or find 'DataLab JupyterLab' in your apps)"
