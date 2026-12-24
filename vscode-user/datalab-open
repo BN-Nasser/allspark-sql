@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Open a .ipynb in DataLab JupyterLab (container), logged in automatically.
+set -e
+COMPOSE="$HOME/mo2/sql/mysql.yml"
+file="$(readlink -f "$1")"
+token="$(python3 -c 'import yaml,sys; print(yaml.safe_load(open(sys.argv[1]))["services"]["jupyter"]["environment"].get("JUPYTER_TOKEN",""))' "$COMPOSE")"
+docker compose -f "$COMPOSE" up -d jupyter >/dev/null
+for _ in $(seq 1 60); do
+  curl -s -o /dev/null "http://127.0.0.1:8888/lab?token=$token" && break
+  sleep 1
+done
+rel="${file#$HOME/}"
+url="$(python3 -c 'import sys,urllib.parse; print("http://127.0.0.1:8888/lab/tree/"+urllib.parse.quote(sys.argv[1])+"?token="+sys.argv[2])' "$rel" "$token")"
+xdg-open "$url" >/dev/null 2>&1 &
