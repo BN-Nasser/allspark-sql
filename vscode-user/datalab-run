@@ -4,6 +4,10 @@ set -e
 f="$1"; ws="${2:-$(dirname "$f")}"
 rel="${f#$ws/}"
 case "$f" in
+  *.sql|*.ipynb)
+    docker start mysql-db >/dev/null 2>&1 || true
+    for _ in $(seq 1 30); do (exec 3<>/dev/tcp/127.0.0.1/3306) 2>/dev/null && break; sleep 1; done
+    ;&
   *.py)  docker run --rm --network host -v "$ws:/work" -w /work bnnasser/datalab:latest python "$rel" ;;
   *.cpp|*.cc|*.cxx) docker run --rm --network host -v "$ws:/work" -w /work bnnasser/datalab:latest bash -lc "/opt/conda/envs/cling/bin/clang++ -std=c++17 -g -O0 -Wall -I/opt/conda/envs/cling/include '$rel' -o /tmp/datalab-app && /tmp/datalab-app" ;;
   *.sql) docker run --rm --network host -e MYSQL_KERNEL_PASSWORD -v "$ws:/work" -w /work bnnasser/datalab:latest python -c "import pymysql,sys,os; sql=open(sys.argv[1]).read(); c=pymysql.connect(host='127.0.0.1',port=3306,user='app',password=os.environ.get('MYSQL_KERNEL_PASSWORD',''),autocommit=True); cur=c.cursor(); [print(cur.fetchall()) if cur.description else None for stmt in sql.split(';') if stmt.strip() and not cur.execute(stmt)]" "$rel" ;;
