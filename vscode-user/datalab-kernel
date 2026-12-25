@@ -7,7 +7,7 @@ set -e
 kernel="$1"; conn="$2"
 case "$kernel" in
   python3) argv=(/opt/conda/bin/python -m ipykernel_launcher -f /tmp/datalab-connection.json) ;;
-  xcpp17)  argv=(/opt/conda/envs/cling/bin/xcpp -f /tmp/datalab-connection.json) ;;
+  xcpp17)  argv=(/opt/conda/bin/python "$HOME/.local/share/datalab/xcpp-prelude-proxy.py" /tmp/datalab-connection.json "$HOME/.config/datalab/cpp-prelude.cpp") ;;
   xsql)    argv=(/opt/conda/bin/python /opt/conda/share/jupyter/mysql_kernel/kernel.py -f /tmp/datalab-connection.json) ;;
   ir)      argv=(/opt/conda/bin/R --slave -e 'IRkernel::main()' --args /tmp/datalab-connection.json) ;;
   *) echo "unknown datalab kernel: $kernel" >&2; exit 1 ;;

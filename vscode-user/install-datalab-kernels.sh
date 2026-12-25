@@ -4,7 +4,11 @@
 set -euo pipefail
 BASE="https://raw.githubusercontent.com/BN-Nasser/allspark-sql/main/vscode-user"
 CB="?x=$(date +%s)"
-mkdir -p "$HOME/.local/bin"
+mkdir -p "$HOME/.local/bin" "$HOME/.local/share/datalab" "$HOME/.config/datalab"
+curl -fsSL "$BASE/xcpp-prelude-proxy.py$CB" -o "$HOME/.local/share/datalab/xcpp-prelude-proxy.py"
+if [ ! -f "$HOME/.config/datalab/cpp-prelude.cpp" ]; then
+  printf "#include <iostream>\nusing namespace std;\n" > "$HOME/.config/datalab/cpp-prelude.cpp"
+fi
 curl -fsSL "$BASE/datalab-kernel$CB" -o "$HOME/.local/bin/datalab-kernel"
 chmod +x "$HOME/.local/bin/datalab-kernel"
 install_spec() {
