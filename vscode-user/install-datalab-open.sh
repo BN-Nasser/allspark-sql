@@ -15,6 +15,7 @@ Comment=Open notebook in DataLab JupyterLab container
 Exec=$HOME/.local/bin/datalab-open %f
 Icon=jupyter
 Terminal=false
+NoDisplay=true
 MimeType=application/x-ipynb+json;
 Categories=Development;Science;
 DESKTOP

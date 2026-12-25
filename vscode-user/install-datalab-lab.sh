@@ -15,6 +15,7 @@ Comment=Start DataLab container on demand and open JupyterLab logged in
 Exec=$HOME/.local/bin/datalab-lab
 Icon=jupyter
 Terminal=false
+NoDisplay=true
 Categories=Development;Science;
 DESKTOP
 echo "Done. Run: datalab start  |  datalab stop  (or find 'DataLab JupyterLab' in your apps)"
