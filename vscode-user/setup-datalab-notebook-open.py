@@ -9,6 +9,9 @@ shutil.copy(path, str(path) + ".bak-open")
 if f"{home}:{home}" not in text:
     text = text.replace("- ./databases:/home/jovyan/databases",
                         f"- ./databases:/home/jovyan/databases\n      - {home}:{home}", 1)
+if "browser-kernel" not in text:
+    text = text.replace(f"- {home}:{home}",
+                        f"- {home}:{home}\n      - {home}/.local/share/datalab/browser-kernel:/opt/conda/share/jupyter/kernels/xcpp17", 1)
 if "root_dir=" not in text:
     text = re.sub(r"(?m)^(  jupyter:\n(?:    .*\n)*?)(    ports:)",
                   r"\1    command: start-notebook.sh --ServerApp.root_dir=" + home + r"\n\2",

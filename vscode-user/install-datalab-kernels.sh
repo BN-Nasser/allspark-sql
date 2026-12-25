@@ -9,6 +9,14 @@ curl -fsSL "$BASE/xcpp-prelude-proxy.py$CB" -o "$HOME/.local/share/datalab/xcpp-
 if [ ! -f "$HOME/.config/datalab/cpp-prelude.cpp" ]; then
   printf "#include <iostream>\nusing namespace std;\n" > "$HOME/.config/datalab/cpp-prelude.cpp"
 fi
+mkdir -p "$HOME/.local/share/datalab/browser-kernel"
+cat > "$HOME/.local/share/datalab/browser-kernel/kernel.json" <<JSON
+{
+  "argv": ["/opt/conda/bin/python", "$HOME/.local/share/datalab/xcpp-prelude-proxy.py", "{connection_file}", "$HOME/.config/datalab/cpp-prelude.cpp"],
+  "display_name": "C++17",
+  "language": "c++"
+}
+JSON
 curl -fsSL "$BASE/datalab-kernel$CB" -o "$HOME/.local/bin/datalab-kernel"
 chmod +x "$HOME/.local/bin/datalab-kernel"
 install_spec() {
