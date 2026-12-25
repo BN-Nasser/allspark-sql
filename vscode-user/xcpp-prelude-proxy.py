@@ -48,11 +48,12 @@ def _printf(text):
     return '#include <cstdio>\nprintf("' + esc + '");'
 
 def handle_go(code, prelude_path):
-    """%%go commands: set/add/show/stop/del N. Returns code to execute, or None."""
+    """%go commands: set/add/show/stop/del N. Returns code to execute, or None."""
     lines = code.splitlines()
-    if not lines or not lines[0].strip().startswith("%%go"):
+    first = lines[0].strip()
+    if not lines or not (first.startswith("%go") and (len(first) == 3 or first[3] in " \t")):
         return None
-    arg = lines[0].strip()[4:].strip()
+    arg = first[3:].strip()
     body = "\n".join(lines[1:]).strip()
     try:
         current = open(prelude_path).read().strip()
@@ -73,15 +74,16 @@ def handle_go(code, prelude_path):
             removed = cur.pop(int(parts[1]) - 1)
             open(prelude_path, "w").write("\n".join(cur) + ("\n" if cur else ""))
             return _printf(f"[go] removed: {removed}\n")
-        return _printf("[go] usage: %%go del <number> (see %%go show)\n")
+        return _printf("[go] usage: %go del <number> (see %go show)\n")
     if arg == "add":
         new = (current + "\n" + body).strip()
     elif arg == "":
         new = body
     else:
-        return _printf("[go] usage: %%go | %%go add | %%go show | %%go del N | %%go stop\n")
+        return _printf("[go] usage: %go | %go add | %go show | %go del N | %go stop\n")
     open(prelude_path, "w").write(new + "\n")
-    return body + "\n" + _printf("[go] saved, runs in every cell\n")
+    numbered = "\n".join(f"{n}. {l}" for n, l in enumerate(new.splitlines(), 1))
+    return body + "\n" + _printf("[go] saved, runs in every cell:\n" + numbered + "\n")
 
 
 def pump(src, dst, key=None, prelude_path=None):
