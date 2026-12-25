@@ -41,5 +41,22 @@ rm -rf "$HOME/mo2/.devcontainer" "$HOME/mo2/.vscode"
 echo "removed: ~/mo2/.devcontainer and ~/mo2/.vscode (if present)"
 curl -fsSL "$BASE/install-datalab-kernels.sh$CB" -o "$TMP/install-datalab-kernels.sh"
 bash "$TMP/install-datalab-kernels.sh"
+# Notebook-cell formatter extension (Ctrl+Alt+F inside a cell)
+mkdir -p "$TMP/ext/extension"
+for f in package.json extension.js; do curl -fsSL "$BASE/extension/$f$CB" -o "$TMP/ext/extension/$f"; done
+curl -fsSL "$BASE/extension/extension.vsixmanifest$CB" -o "$TMP/ext/extension.vsixmanifest"
+curl -fsSL "$BASE/extension/%5BContent_Types%5D.xml$CB" -o "$TMP/ext/[Content_Types].xml"
+python3 - "$TMP" <<'PYEOF'
+import zipfile, pathlib, sys
+tmp = pathlib.Path(sys.argv[1])
+with zipfile.ZipFile(tmp/"datalab-format.vsix", "w", zipfile.ZIP_DEFLATED) as z:
+    for arc in ["[Content_Types].xml", "extension.vsixmanifest", "extension/package.json", "extension/extension.js"]:
+        z.write(tmp/"ext"/arc, arc)
+PYEOF
+for cli in code antigravity; do
+  if command -v "$cli" >/dev/null 2>&1; then
+    "$cli" --install-extension "$TMP/datalab-format.vsix" --force >/dev/null 2>&1 && echo "extension installed via $cli" || echo "extension install via $cli failed; install $TMP/datalab-format.vsix manually"
+  fi
+done
 echo "Done. Open any project, save your .py/.cpp/.sql/.ipynb file, press Ctrl+Alt+R."
 echo "Tip: turn on Settings Sync in VS Code so tasks+keybindings follow your account."
