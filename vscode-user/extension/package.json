@@ -2,7 +2,7 @@
   "name": "datalab-format",
   "displayName": "DataLab Format",
   "description": "Ctrl+Alt+F formats the current notebook cell or file by language inside bnnasser/datalab",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "publisher": "bn-nasser",
   "engines": {
     "vscode": "^1.80.0"

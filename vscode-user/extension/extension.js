@@ -2,6 +2,7 @@ const vscode = require("vscode");
 const { spawn } = require("child_process");
 
 const FORMATTERS = {
+  "c++": ["/opt/conda/envs/cling/bin/clang-format", "-style=Google", "--assume-filename=t.cpp"],
   cpp: ["/opt/conda/envs/cling/bin/clang-format", "-style=Google", "--assume-filename=t.cpp"],
   c: ["/opt/conda/envs/cling/bin/clang-format", "-style=Google", "--assume-filename=t.c"],
   python: ["/opt/conda/bin/black", "-"],

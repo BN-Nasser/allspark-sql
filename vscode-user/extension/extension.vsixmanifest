@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011">
   <Metadata>
-    <Identity Language="en-US" Id="datalab-format" Version="1.0.1" Publisher="bn-nasser"/>
+    <Identity Language="en-US" Id="datalab-format" Version="1.0.2" Publisher="bn-nasser"/>
     <DisplayName>DataLab Format</DisplayName>
     <Description xml:space="preserve">Ctrl+Alt+F formats notebook cells by language inside bnnasser/datalab</Description>
     <Tags>formatters</Tags>
