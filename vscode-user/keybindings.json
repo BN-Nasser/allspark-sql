@@ -34,5 +34,10 @@
         }
       ]
     }
+  },
+  {
+    "key": "ctrl+alt+f",
+    "command": "datalab.formatCell",
+    "when": "notebookEditorFocused"
   }
 ]
