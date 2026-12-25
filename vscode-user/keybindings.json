@@ -22,7 +22,7 @@
   {
     "key": "ctrl+alt+f",
     "command": "runCommands",
-    "when": "editorTextFocus",
+    "when": "editorTextFocus && !notebookEditorFocused",
     "args": {
       "commands": [
         "workbench.action.files.save",
