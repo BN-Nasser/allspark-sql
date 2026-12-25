@@ -117,7 +117,7 @@ def main():
     inner_socks["iopub"].setsockopt(zmq.SUBSCRIBE, b"")
     inner_path = "/tmp/datalab-inner-connection.json"
     json.dump(inner, open(inner_path, "w"))
-    proc = subprocess.Popen(["/opt/conda/envs/cling/bin/xcpp", "-f", inner_path])
+    proc = subprocess.Popen(["/opt/conda/envs/cling/bin/xcpp", "-f", inner_path, "-std=c++17"])
     # Frontend-facing sockets on the editor's ports.
     front = {}
     for name, sock_type in [("shell", zmq.ROUTER), ("control", zmq.ROUTER),
