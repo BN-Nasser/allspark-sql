@@ -7,7 +7,7 @@ CB="?x=$(date +%s)"
 mkdir -p "$HOME/.local/bin" "$HOME/.local/share/datalab" "$HOME/.config/datalab"
 curl -fsSL "$BASE/xcpp-prelude-proxy.py$CB" -o "$HOME/.local/share/datalab/xcpp-prelude-proxy.py"
 if [ ! -f "$HOME/.config/datalab/cpp-prelude.cpp" ]; then
-  printf "#include <iostream>\nusing namespace std;\n" > "$HOME/.config/datalab/cpp-prelude.cpp"
+  : > "$HOME/.config/datalab/cpp-prelude.cpp"
 fi
 mkdir -p "$HOME/.local/share/datalab/browser-kernel"
 cat > "$HOME/.local/share/datalab/browser-kernel/kernel.json" <<JSON
