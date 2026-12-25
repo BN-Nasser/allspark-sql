@@ -92,8 +92,29 @@ def run_cell(kernel_name, code, expect, timeout=180):
         km.shutdown_kernel(now=True)
 
 
+def check_formatters():
+    """black (Python), sqlfluff (SQL/MySQL), clang-format (C++) really format."""
+    import subprocess, tempfile, pathlib
+    print("== formatters ==")
+    with tempfile.TemporaryDirectory() as td:
+        td = pathlib.Path(td)
+        py = td / "t.py"; py.write_text("x=1\nprint( x )\n")
+        subprocess.run(["/opt/conda/bin/black", str(py)], check=True, capture_output=True)
+        assert "x = 1" in py.read_text(), py.read_text()
+        sql = td / "t.sql"; sql.write_text("select  a,b from film where x=1;\n")
+        subprocess.run(["/opt/conda/bin/sqlfluff", "fix", "--dialect", "mysql",
+                        "--force", str(sql)], check=True, capture_output=True)
+        assert "SELECT" in sql.read_text().upper(), sql.read_text()
+        cpp = td / "t.cpp"; cpp.write_text("int main(){int x=1;return x;}\n")
+        subprocess.run(["/opt/conda/envs/cling/bin/clang-format", "-i",
+                        "-style=Google", str(cpp)], check=True, capture_output=True)
+        assert "int main() {" in cpp.read_text(), cpp.read_text()
+    print("  black + sqlfluff + clang-format OK")
+
+
 def main():
     check_imports()
+    check_formatters()
     check_kernelspecs()
     run_cell(
         "python3",

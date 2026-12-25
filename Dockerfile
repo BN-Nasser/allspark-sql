@@ -1,4 +1,4 @@
-# allspark-sql v9: v6 base + fixed SQL kernel + premium data-science
+# allspark-sql v10: v6 base + fixed SQL kernel + premium data-science
 # Python stack + a C++ (xeus-cling) Jupyter kernel.
 # The SQL kernel spec carries no credentials, so MYSQL_KERNEL_*
 # environment variables from Compose actually reach the kernel.
@@ -23,6 +23,7 @@ RUN mamba install -y -c conda-forge \
       polars pyarrow openpyxl xlrd \
       sqlalchemy psycopg2 duckdb \
       bokeh altair ipywidgets tqdm joblib debugpy \
+      black sqlfluff \
  && mamba clean --all -f -y \
  && fix-permissions /opt/conda
 

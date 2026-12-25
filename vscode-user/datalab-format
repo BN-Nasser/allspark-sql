@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# datalab-format <file>: format by language inside bnnasser/datalab.
+# .py -> black, .sql -> sqlfluff (MySQL), C/C++ -> clang-format (Google).
+set -e
+file="$(readlink -f "$1")"
+dir="$(dirname "$file")"; base="$(basename "$file")"
+case "$base" in
+  *.py)  cmd=(/opt/conda/bin/black "/work/$base") ;;
+  *.sql) cmd=(/opt/conda/bin/sqlfluff fix --dialect mysql --force "/work/$base") ;;
+  *.cpp|*.cc|*.cxx|*.c|*.h|*.hpp|*.hh)
+         cmd=(/opt/conda/envs/cling/bin/clang-format -i -style=Google "/work/$base") ;;
+  *) echo "datalab-format: no formatter for $base" >&2; exit 1 ;;
+esac
+docker run --rm -v "$dir:/work" -w /work bnnasser/datalab:latest "${cmd[@]}"
+echo "formatted: $base"

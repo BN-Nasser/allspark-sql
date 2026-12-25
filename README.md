@@ -186,7 +186,8 @@ does when executing a `.sql` file:
 
 | Tag | Contents |
 |---|---|
-| `latest`, `v9` | Current release: premium data-science Python stack + C++17/C++14 kernels + fixed O(n) DELIMITER-aware dump loader (SQL kernel 1.2.1) |
+| `latest`, `v10` | Current release: premium data-science Python stack + C++17/C++14 kernels + fixed O(n) DELIMITER-aware dump loader (SQL kernel 1.2.1) + code formatters (black, sqlfluff, clang-format) |
+| `v9` | Previous release: same stack without the Python/SQL formatters |
 | `v8` | SQL kernel takes its password from the environment (credential-free kernel spec) |
 | `v7` | Fixed O(n) DELIMITER-aware dump loader (SQL kernel 1.2) |
 | `v6` | Previous release; loader stalls on large dumps such as sakila |

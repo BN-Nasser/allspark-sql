@@ -18,5 +18,21 @@
     "key": "ctrl+alt+r",
     "command": "notebook.cell.execute",
     "when": "notebookEditorFocused"
+  },
+  {
+    "key": "ctrl+alt+f",
+    "command": "runCommands",
+    "when": "editorTextFocus",
+    "args": {
+      "commands": [
+        "workbench.action.files.save",
+        {
+          "command": "workbench.action.terminal.sendSequence",
+          "args": {
+            "text": "datalab-format \"${file}\"\n"
+          }
+        }
+      ]
+    }
   }
 ]

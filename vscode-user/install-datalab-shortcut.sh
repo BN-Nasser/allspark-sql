@@ -9,9 +9,11 @@ TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 curl -fsSL "$BASE/tasks.json$CB" -o "$TMP/tasks.json"
 curl -fsSL "$BASE/keybindings.json$CB" -o "$TMP/keybindings.json"
 curl -fsSL "$BASE/datalab-run$CB" -o "$TMP/datalab-run"
+curl -fsSL "$BASE/datalab-format$CB" -o "$TMP/datalab-format"
 mkdir -p "$HOME/.local/bin"
 install -m 0755 "$TMP/datalab-run" "$HOME/.local/bin/datalab-run"
-echo "installed: ~/.local/bin/datalab-run"
+install -m 0755 "$TMP/datalab-format" "$HOME/.local/bin/datalab-format"
+echo "installed: ~/.local/bin/datalab-run + datalab-format (Ctrl+Alt+F)"
 
 install_for() {
   local dir="$1"
