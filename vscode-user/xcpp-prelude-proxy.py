@@ -5,6 +5,7 @@ import hashlib, hmac, json, socket, subprocess, sys, threading, time, uuid
 import zmq
 
 DELIM = b"<IDS|MSG>"
+SESSION_PRELUDE = ""  # per-notebook: lives only in this kernel session
 
 def sign(key, parts):
     if not key:
@@ -29,10 +30,7 @@ def maybe_prepend(frames, key, prelude_path):
             frames[i + 5] = json.dumps(content).encode()
             frames[i + 1] = sign(key, frames[i + 2:i + 6])
             return frames
-        try:
-            prelude = open(prelude_path).read().strip()
-        except OSError:
-            prelude = ""
+        prelude = SESSION_PRELUDE
         if not prelude or code.lstrip().startswith(prelude.splitlines()[0]):
             return frames
         content["code"] = prelude + "\n" + code
@@ -55,24 +53,21 @@ def handle_go(code, prelude_path):
         return None
     arg = first[3:].strip()
     body = "\n".join(lines[1:]).strip()
-    try:
-        current = open(prelude_path).read().strip()
-    except OSError:
-        current = ""
+    current = SESSION_PRELUDE
     if arg == "show":
         if not current:
             return _printf("[go] nothing saved\n")
         numbered = "\n".join(f"{n}. {l}" for n, l in enumerate(current.splitlines(), 1))
         return _printf("[go] running in every cell:\n" + numbered + "\n")
     if arg in ("stop", "clear"):
-        open(prelude_path, "w").write("")
+        globals()["SESSION_PRELUDE"] = ""
         return _printf("[go] stopped\n")
     if arg.startswith("del"):
         parts = arg.split()
         cur = current.splitlines()
         if len(parts) == 2 and parts[1].isdigit() and 1 <= int(parts[1]) <= len(cur):
             removed = cur.pop(int(parts[1]) - 1)
-            open(prelude_path, "w").write("\n".join(cur) + ("\n" if cur else ""))
+            globals()["SESSION_PRELUDE"] = "\n".join(cur)
             return _printf(f"[go] removed: {removed}\n")
         return _printf("[go] usage: %go del <number> (see %go show)\n")
     if arg == "add":
@@ -81,7 +76,7 @@ def handle_go(code, prelude_path):
         new = body
     else:
         return _printf("[go] usage: %go | %go add | %go show | %go del N | %go stop\n")
-    open(prelude_path, "w").write(new + "\n")
+    globals()["SESSION_PRELUDE"] = new
     numbered = "\n".join(f"{n}. {l}" for n, l in enumerate(new.splitlines(), 1))
     return body + "\n" + _printf("[go] saved, runs in every cell:\n" + numbered + "\n")
 
