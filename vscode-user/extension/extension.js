@@ -29,10 +29,11 @@ function formatInContainer(languageId, text) {
 function activate(context) {
   context.subscriptions.push(
     vscode.commands.registerCommand("datalab.formatCell", async () => {
+      let doc;
       const editor = vscode.window.activeNotebookEditor;
-      if (!editor) return;
-      const cell = editor.notebook.cellAt(editor.selection.start);
-      const doc = cell.document;
+      if (editor) doc = editor.notebook.cellAt(editor.selection.start).document;
+      else if (vscode.window.activeTextEditor) doc = vscode.window.activeTextEditor.document;
+      if (!doc) { vscode.window.showErrorMessage("DataLab format: no cell"); return; }
       try {
         const formatted = await formatInContainer(doc.languageId, doc.getText());
         const edit = new vscode.WorkspaceEdit();

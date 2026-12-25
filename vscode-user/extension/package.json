@@ -2,18 +2,32 @@
   "name": "datalab-format",
   "displayName": "DataLab Format",
   "description": "Ctrl+Alt+F formats the current notebook cell or file by language inside bnnasser/datalab",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "publisher": "bn-nasser",
-  "engines": { "vscode": "^1.80.0" },
-  "categories": ["Formatters"],
-  "activationEvents": ["onCommand:datalab.formatCell"],
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Formatters"
+  ],
+  "activationEvents": [
+    "onCommand:datalab.formatCell",
+    "onNotebook:jupyter-notebook"
+  ],
   "main": "./extension.js",
   "contributes": {
-    "commands": [{ "command": "datalab.formatCell", "title": "DataLab: Format Cell" }],
-    "keybindings": [{
-      "command": "datalab.formatCell",
-      "key": "ctrl+alt+f",
-      "when": "notebookCellFocused || notebookEditorFocused"
-    }]
+    "commands": [
+      {
+        "command": "datalab.formatCell",
+        "title": "DataLab: Format Cell"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "datalab.formatCell",
+        "key": "ctrl+alt+f",
+        "when": "notebookCellFocused || notebookEditorFocused"
+      }
+    ]
   }
 }
