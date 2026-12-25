@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Proxy in front of xeus-cling: prepends the user's C++ prelude file to
 every cell execution, so lines he defines run in every new cell."""
-import hashlib, hmac, json, subprocess, sys, threading, time, uuid
+import hashlib, hmac, json, socket, subprocess, sys, threading, time, uuid
 import zmq
 
 DELIM = b"<IDS|MSG>"
@@ -105,9 +105,14 @@ def main():
     for name, sock_type in [("shell", zmq.DEALER), ("control", zmq.DEALER),
                             ("stdin", zmq.DEALER), ("iopub", zmq.SUB),
                             ("hb", zmq.REQ)]:
-        s = ctx.socket(sock_type)
-        port = s.bind_to_random_port(f"tcp://{ip}")
+        # Inner kernel binds these ports; the proxy connects to them.
+        probe = socket.socket()
+        probe.bind((ip, 0))
+        port = probe.getsockname()[1]
+        probe.close()
         inner[name + "_port"] = port
+        s = ctx.socket(sock_type)
+        s.connect(f"tcp://{ip}:{port}")
         inner_socks[name] = s
     inner_socks["iopub"].setsockopt(zmq.SUBSCRIBE, b"")
     inner_path = "/tmp/datalab-inner-connection.json"
