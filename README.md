@@ -1,9 +1,9 @@
 # datalab — Jupyter + Spark with a MySQL SQL kernel
 
-[![Docker Hub](https://img.shields.io/docker/pulls/bnnasser/datalab?style=for-the-badge&logo=docker)](https://hub.docker.com/r/bnnasser/datalab)
-[![Image size](https://img.shields.io/docker/image-size/bnnasser/datalab/latest?style=for-the-badge&logo=docker)](https://hub.docker.com/r/bnnasser/datalab/tags)
-[![Spark](https://img.shields.io/badge/Apache%20Spark-3.4.0-orange?style=for-the-badge&logo=apachespark)](https://spark.apache.org/)
-[![MySQL](https://img.shields.io/badge/MySQL-8.0-blue?style=for-the-badge&logo=mysql)](https://www.mysql.com/)
+[![Docker Hub](docs/badges/docker-hub.svg)](https://hub.docker.com/r/bnnasser/datalab)
+[![Image size](docs/badges/image-size.svg)](https://hub.docker.com/r/bnnasser/datalab/tags)
+[![Apache Spark 3.4.0](docs/badges/spark.svg)](https://spark.apache.org/)
+[![MySQL 8.0](docs/badges/mysql.svg)](https://www.mysql.com/)
 
 A ready-to-run Jupyter notebook image (Jupyter docker-stacks base + Apache
 Spark 3.4.0) with a custom **SQL (MySQL)** kernel: pick the kernel, type
