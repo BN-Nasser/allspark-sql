@@ -77,11 +77,11 @@ def main():
         print(result.stderr.strip())
         assert result.returncode == 0
         assert "pat-test" not in result.stdout + result.stderr
-    assert set(store) == {"bnnasser/allspark-sql"}, store.keys()
-    repo = store["bnnasser/allspark-sql"]
+    assert set(store) == {"bnnasser/datalab"}, store.keys()
+    repo = store["bnnasser/datalab"]
     assert len(repo["full_description"]) > 3000
     assert len(repo["description"]) <= 100
-    print("MOCK TEST PASS", {"bnnasser/allspark-sql": len(repo["full_description"])})
+    print("MOCK TEST PASS", {"bnnasser/datalab": len(repo["full_description"])})
     return 0
 
 

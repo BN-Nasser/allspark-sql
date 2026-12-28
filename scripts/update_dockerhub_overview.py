@@ -68,7 +68,7 @@ def main() -> int:
 
     url = f"{API}/repositories/{NAMESPACE}/{REPO_NAME}/"
     payload = {"description": DESCRIPTION, "full_description": text}
-    status, _ = call("PATCH", url, payload, jwt)
+    status, result = call("PATCH", url, payload, jwt)
     if status == 404:  # first release: create the repo with its overview
         status, _ = call(
             "POST",
@@ -77,9 +77,10 @@ def main() -> int:
             jwt,
         )
         if status in (200, 201):
-            status, _ = call("PATCH", url, payload, jwt)
+            status, result = call("PATCH", url, payload, jwt)
     if status != 200:
-        print(f"::error::overview update for {NAMESPACE}/{REPO_NAME} -> HTTP {status}")
+        detail = result.get("detail") or result.get("message") or ""
+        print(f"::error::overview update for {NAMESPACE}/{REPO_NAME} -> HTTP {status} {detail}".rstrip())
         return 1
 
     status, current = call("GET", url, jwt=jwt)
