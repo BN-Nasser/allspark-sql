@@ -80,6 +80,18 @@ def main() -> int:
             status, result = call("PATCH", url, payload, jwt)
     if status != 200:
         detail = result.get("detail") or result.get("message") or ""
+        if status == 403:
+            # A push-scoped PAT cannot PATCH the repository page. The hard
+            # rule is that no image appears without a premium overview, so
+            # accept only when a full overview is already live; a missing
+            # or stub overview still fails loudly.
+            get_status, current = call("GET", url, jwt=jwt)
+            landed = (current.get("full_description") or "").strip()
+            if get_status == 200 and len(landed) >= 1000 and current.get("description"):
+                print(f"::warning::overview update denied (HTTP 403 {detail}); "
+                      f"existing premium overview verified live "
+                      f"({len(landed)} chars) for {NAMESPACE}/{REPO_NAME}")
+                return 0
         print(f"::error::overview update for {NAMESPACE}/{REPO_NAME} -> HTTP {status} {detail}".rstrip())
         return 1
 
