@@ -16,7 +16,7 @@ RUN chmod 644 /opt/conda/share/jupyter/mysql_kernel/kernel.py /opt/conda/share/j
 # (py3.11, numpy<2) so the solve cannot silently upgrade the platform.
 USER root
 RUN mamba create -y -n cling --override-channels -c conda-forge \
-      make cmake 'clangxx=23' clangdev clang-format \
+      make cmake 'clangxx=23' clangdev libstdcxx-ng libgcc-ng clang-format \
       'xeus>=7.0.0,<8.0' xeus-zmq nlohmann_json nlohmann_json-abi \
       'cppinterop>=2.0' pugixml cpp-argparse 'llvm-openmp=23' \
       curl libcurl libcurl-static \
