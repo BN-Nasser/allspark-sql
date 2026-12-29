@@ -62,4 +62,5 @@ RUN mamba install -y -c conda-forge \
 # later data work, gtest/catch2/doctest for testing habits).
 # Header-heavy libraries are cheap; heavyweight stacks (OpenCV, Qt,
 # Armadillo) are deliberately left out and can be added on demand.
+RUN rm -rf /usr/include/c++/11
 USER jovyan
