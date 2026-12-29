@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Proxy in front of xeus-cpp: prepends the user's C++ prelude file to
 every cell execution, so lines he defines run in every new cell."""
-import hashlib, hmac, json, socket, subprocess, sys, threading, time, uuid
+import glob, hashlib, hmac, json, queue, re, socket, subprocess, sys, threading, time, uuid
 import zmq
 
 DELIM = b"<IDS|MSG>"
 SESSION_PRELUDE = ""  # per-notebook: lives only in this kernel session
+STDIN_FRONT = None
+STDIN_KEY = ""
+STDIN_REPLIES = queue.Queue()
 
 def sign(key, parts):
     if not key:
@@ -30,8 +33,13 @@ def maybe_prepend(frames, key, prelude_path):
             frames[i + 5] = json.dumps(content).encode()
             frames[i + 1] = sign(key, frames[i + 2:i + 6])
             return frames
+        code = handle_cin(code, frames, header)
+        content["code"] = code
         prelude = SESSION_PRELUDE
         if not prelude or code.lstrip().startswith(prelude.splitlines()[0]):
+            frames = list(frames)
+            frames[i + 5] = json.dumps(content).encode()
+            frames[i + 1] = sign(key, frames[i + 2:i + 6])
             return frames
         content["code"] = prelude + "\n" + code
         frames = list(frames)
@@ -81,9 +89,42 @@ def handle_go(code, prelude_path):
     return body + "\n" + _printf("[go] saved, runs in every cell:\n" + numbered + "\n")
 
 
-def pump(src, dst, key=None, prelude_path=None):
+def handle_cin(code, frames, header):
+    """xeus-cpp has no stdin: prompt via Jupyter input_request ourselves,
+    then feed the answers to std::cin through an istringstream."""
+    if STDIN_FRONT is None or not re.search(r"\bcin\s*>>", code):
+        return code
+    prompts = re.findall(r'cout\s*<<\s*"([^"]*)"', code)
+    count = len(re.findall(r"\bcin\s*>>", code))
+    values = []
+    identity = frames[:frames.index(DELIM)]
+    for n in range(count):
+        prompt = prompts[n] if n < len(prompts) else ""
+        req_header = {
+            "msg_id": uuid.uuid4().hex, "username": "kernel",
+            "session": header.get("session", ""), "msg_type": "input_request",
+            "version": "5.3",
+        }
+        parts = [json.dumps(req_header).encode(), json.dumps(header).encode(),
+                 b"{}", json.dumps({"prompt": prompt, "password": False}).encode()]
+        STDIN_FRONT.send_multipart(identity + [DELIM, sign(STDIN_KEY, parts)] + parts)
+        values.append(STDIN_REPLIES.get())
+    joined = " ".join(values).replace("\\", "\\\\").replace('"', '\\"')
+    return ('#include <sstream>\n#include <iostream>\n'
+            'std::cin.rdbuf((new std::istringstream("' + joined + '"))->rdbuf());\n' + code)
+
+
+def pump(src, dst, key=None, prelude_path=None, stdin_front=False):
     while True:
         frames = src.recv_multipart()
+        if stdin_front:
+            try:
+                i = frames.index(DELIM)
+                if json.loads(frames[i + 2]).get("msg_type") == "input_reply":
+                    STDIN_REPLIES.put(json.loads(frames[i + 5]).get("value", ""))
+                    continue
+            except Exception:
+                pass
         if prelude_path:
             frames = maybe_prepend(frames, key, prelude_path)
         dst.send_multipart(frames)
@@ -123,12 +164,14 @@ def main():
         s = ctx.socket(sock_type)
         s.bind(f"tcp://{ip}:{conn[name + '_port']}")
         front[name] = s
+    globals()["STDIN_FRONT"] = front["stdin"]
+    globals()["STDIN_KEY"] = key
     threads = [
         threading.Thread(target=pump, args=(front["shell"], inner_socks["shell"], key, prelude_path), daemon=True),
         threading.Thread(target=pump, args=(inner_socks["shell"], front["shell"]), daemon=True),
         threading.Thread(target=pump, args=(front["control"], inner_socks["control"]), daemon=True),
         threading.Thread(target=pump, args=(inner_socks["control"], front["control"]), daemon=True),
-        threading.Thread(target=pump, args=(front["stdin"], inner_socks["stdin"]), daemon=True),
+        threading.Thread(target=pump, args=(front["stdin"], inner_socks["stdin"]), kwargs={"stdin_front": True}, daemon=True),
         threading.Thread(target=pump, args=(inner_socks["stdin"], front["stdin"]), daemon=True),
         threading.Thread(target=pump, args=(inner_socks["iopub"], front["iopub"]), daemon=True),
     ]

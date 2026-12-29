@@ -5,6 +5,7 @@
 FROM bnnasser/datalab:v6
 
 COPY --chown=jovyan:users kernel.py /opt/conda/share/jupyter/mysql_kernel/kernel.py
+COPY --chown=jovyan:users vscode-user/xcpp-prelude-proxy.py /opt/conda/share/jupyter/datalab-proxy.py
 COPY --chown=jovyan:users kernel.json /opt/conda/share/jupyter/kernels/xsql/kernel.json
 RUN chmod 644 /opt/conda/share/jupyter/mysql_kernel/kernel.py /opt/conda/share/jupyter/kernels/xsql/kernel.json
 
@@ -72,5 +73,11 @@ for spec in ["/opt/conda/share/jupyter/kernels/xcpp20/kernel.json",
     data["argv"] += ["-nostdinc++", "-I" + inc, "-I" + inc + "/x86_64-conda-linux-gnu"]
     path.write_text(json.dumps(data, indent=2))
     print(spec, data["argv"])
+proxy_dir = pathlib.Path("/opt/conda/share/jupyter/kernels/datalab-xcpp23")
+proxy_dir.mkdir(parents=True, exist_ok=True)
+(proxy_dir / "kernel.json").write_text(json.dumps({
+    "argv": ["/opt/conda/bin/python", "/opt/conda/share/jupyter/datalab-proxy.py",
+             "{connection_file}", "/tmp/cpp-prelude.cpp"],
+    "display_name": "DataLab C++23", "language": "c++"}, indent=2))
 PYEOF
 USER jovyan
