@@ -63,9 +63,15 @@ def run_cell(kernel_name, code, expect, timeout=180):
     client.start_channels()
     try:
         client.wait_for_ready(timeout=timeout)
-        msg_id = client.execute(code)
+        msg_id = client.execute(code, allow_stdin=True)
         output = []
         while True:
+            try:
+                stdin_msg = client.get_stdin_msg(timeout=0)
+                if stdin_msg["msg_type"] == "input_request":
+                    client.input("Mohamed")
+            except Exception:
+                pass
             msg = client.get_iopub_msg(timeout=timeout)
             if msg["parent_header"].get("msg_id") != msg_id:
                 continue
@@ -151,6 +157,10 @@ def main():
     for name, code, expect in stages:
         print(f"== xcpp23 stage: {name} ==", flush=True)
         run_cell("xcpp23", code, expect=expect)
+    print("== xcpp23 stage: cin ==", flush=True)
+    run_cell("xcpp23",
+             '#include <iostream>\n#include <string>\nstd::string name;\nstd::cin >> name;\nstd::cout << "CIN_OK " << name << std::endl;',
+             expect="CIN_OK Mohamed")
     print("ALL KERNEL TESTS PASS")
     return 0
 
