@@ -107,7 +107,11 @@ def handle_cin(code, frames, header):
         }
         parts = [json.dumps(req_header).encode(), json.dumps(header).encode(),
                  b"{}", json.dumps({"prompt": prompt, "password": False}).encode()]
-        STDIN_FRONT.send_multipart(identity + [DELIM, sign(STDIN_KEY, parts)] + parts)
+        for cand in [identity, [header.get("session", "").encode()], [b""]]:
+            try:
+                STDIN_FRONT.send_multipart(cand + [DELIM, sign(STDIN_KEY, parts)] + parts)
+            except Exception:
+                pass
         values.append(STDIN_REPLIES.get())
     joined = " ".join(values).replace("\\", "\\\\").replace('"', '\\"')
     return ('#include <sstream>\n#include <iostream>\n'
