@@ -26,6 +26,8 @@ RUN mamba create -y -n cling --override-channels -c conda-forge \
  && export PATH=/opt/conda/envs/cling/bin:$PATH \
  && cmake -S /tmp/xeus-cpp -B /tmp/xeus-cpp/build \
       -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_C_COMPILER=/opt/conda/envs/cling/bin/clang \
+      -DCMAKE_CXX_COMPILER=/opt/conda/envs/cling/bin/clang++ \
       -DCMAKE_PREFIX_PATH=/opt/conda/envs/cling \
       -DCMAKE_INSTALL_PREFIX=/opt/conda/envs/cling \
       -DCMAKE_INSTALL_LIBDIR=lib \
