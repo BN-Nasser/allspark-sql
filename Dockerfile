@@ -23,6 +23,7 @@ RUN mamba create -y -n cling --override-channels -c conda-forge \
       boost eigen fmt spdlog \
       xtensor xsimd cxxopts doctest gtest catch2 gdb \
  && git clone --depth=1 https://github.com/compiler-research/xeus-cpp.git /tmp/xeus-cpp \
+ && export PATH=/opt/conda/envs/cling/bin:$PATH \
  && cmake -S /tmp/xeus-cpp -B /tmp/xeus-cpp/build \
       -DCMAKE_BUILD_TYPE=Release \
       -DCMAKE_PREFIX_PATH=/opt/conda/envs/cling \
