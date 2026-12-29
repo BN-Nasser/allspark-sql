@@ -15,15 +15,28 @@ RUN chmod 644 /opt/conda/share/jupyter/mysql_kernel/kernel.py /opt/conda/share/j
 # python and numpy are pinned to the lines Spark 3.4 was built against
 # (py3.11, numpy<2) so the solve cannot silently upgrade the platform.
 USER root
-RUN mamba install -y -c conda-forge \
-      'python=3.11' 'numpy<2' \
-      numpy pandas matplotlib seaborn plotly scipy scikit-learn \
-      statsmodels sympy networkx \
-      xgboost lightgbm \
-      polars pyarrow openpyxl xlrd \
-      sqlalchemy psycopg2 duckdb \
-      bokeh altair ipywidgets tqdm joblib debugpy \
-      black sqlfluff \
+RUN mamba create -y -n cling --override-channels -c conda-forge \
+      make cmake 'clangxx=23' cxx-compiler clangdev clang-format \
+      'xeus>=7.0.0,<8.0' xeus-zmq nlohmann_json nlohmann_json-abi \
+      'cppinterop>=2.0' pugixml cpp-argparse 'llvm-openmp=23' \
+      curl libcurl libcurl-static \
+      boost eigen fmt spdlog \
+      xtensor xsimd cxxopts doctest gtest catch2 gdb \
+ && git clone --depth=1 https://github.com/compiler-research/xeus-cpp.git /tmp/xeus-cpp \
+ && cmake -S /tmp/xeus-cpp -B /tmp/xeus-cpp/build \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_PREFIX_PATH=/opt/conda/envs/cling \
+      -DCMAKE_INSTALL_PREFIX=/opt/conda/envs/cling \
+      -DCMAKE_INSTALL_LIBDIR=lib \
+ && cmake --build /tmp/xeus-cpp/build -j2 \
+ && cmake --install /tmp/xeus-cpp/build \
+ && rm -rf /tmp/xeus-cpp \
+ && ls /opt/conda/envs/cling/share/jupyter/kernels \
+ && /opt/conda/bin/jupyter kernelspec install --sys-prefix \
+      /opt/conda/envs/cling/share/jupyter/kernels/xcpp20 \
+ && /opt/conda/bin/jupyter kernelspec install --sys-prefix \
+      /opt/conda/envs/cling/share/jupyter/kernels/xcpp23 \
+ && ln -sfn /opt/conda/envs/cling/include/eigen3/Eigen /opt/conda/envs/cling/include/Eigen \
  && mamba clean --all -f -y \
  && fix-permissions /opt/conda
 
@@ -31,7 +44,7 @@ RUN mamba install -y -c conda-forge \
 # Upstream recommends a fresh env for xeus-cling: its cling/ZeroMQ pins
 # can conflict with a full Jupyter/Spark env, and a separate env cannot
 # downgrade Python or Spark. The kernelspecs are then registered into
-# the base prefix so JupyterLab lists C++14/C++17 next to Python/SQL/R.
+# the base prefix so JupyterLab lists C++20/C++23 next to Python/SQL/R.
 # Curated for learning C++ and small projects: std fluency first,
 # friendly essentials (fmt, nlohmann/json, Boost, Eigen/xtensor for
 # later data work, gtest/catch2/doctest for testing habits).
