@@ -41,6 +41,15 @@ RUN mamba create -y -n cling --override-channels -c conda-forge \
  && mamba clean --all -f -y \
  && fix-permissions /opt/conda
 
+RUN mamba install -y -c conda-forge \
+      'python=3.11' 'numpy<2' pandas matplotlib seaborn plotly scipy \
+      scikit-learn statsmodels sympy networkx xgboost lightgbm \
+      polars pyarrow openpyxl xlrd sqlalchemy psycopg2 duckdb \
+      bokeh altair ipywidgets tqdm joblib pymysql debugpy \
+      black sqlfluff \
+ && mamba clean --all -f -y \
+ && fix-permissions /opt/conda
+
 # --- C++23 kernel (xeus-cpp) in its own conda env -----------------------
 # Upstream recommends a fresh env for xeus-cling: its cling/ZeroMQ pins
 # can conflict with a full Jupyter/Spark env, and a separate env cannot
