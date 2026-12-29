@@ -62,5 +62,15 @@ RUN mamba install -y -c conda-forge \
 # later data work, gtest/catch2/doctest for testing habits).
 # Header-heavy libraries are cheap; heavyweight stacks (OpenCV, Qt,
 # Armadillo) are deliberately left out and can be added on demand.
-RUN rm -rf /usr/include/c++/11
+RUN python3 - <<'PYEOF'
+import glob, json, pathlib
+inc = sorted(glob.glob("/opt/conda/envs/cling/lib/gcc/x86_64-conda-linux-gnu/*/include/c++"))[-1]
+for spec in ["/opt/conda/share/jupyter/kernels/xcpp20/kernel.json",
+             "/opt/conda/share/jupyter/kernels/xcpp23/kernel.json"]:
+    path = pathlib.Path(spec)
+    data = json.loads(path.read_text())
+    data["argv"] += ["-nostdinc++", "-I" + inc, "-I" + inc + "/x86_64-conda-linux-gnu"]
+    path.write_text(json.dumps(data, indent=2))
+    print(spec, data["argv"])
+PYEOF
 USER jovyan
