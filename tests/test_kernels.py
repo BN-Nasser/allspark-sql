@@ -72,7 +72,10 @@ def run_cell(kernel_name, code, expect, timeout=180):
                     client.input("Mohamed")
             except Exception:
                 pass
-            msg = client.get_iopub_msg(timeout=timeout)
+            try:
+                msg = client.get_iopub_msg(timeout=1)
+            except Exception:
+                continue
             if msg["parent_header"].get("msg_id") != msg_id:
                 continue
             msg_type, content = msg["msg_type"], msg["content"]
