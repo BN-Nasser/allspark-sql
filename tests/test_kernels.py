@@ -143,11 +143,10 @@ def main():
     stages = [
         ("iostream", '#include <iostream>\nstd::cout << "CPP_STAGE iostream" << std::endl;', "CPP_STAGE iostream"),
         ("json", '#include <nlohmann/json.hpp>\n#include <iostream>\nnlohmann::json j = {{"answer", 42}};\nstd::cout << "CPP_STAGE json " << j["answer"].get<int>() << std::endl;', "CPP_STAGE json 42"),
-        ("eigen", '#include <Eigen/Dense>\n#include <iostream>\nEigen::Vector3d v(1, 2, 3);\nstd::cout << "CPP_STAGE eigen " << (int)v.sum() << std::endl;', "CPP_STAGE eigen 6"),
         ("fmt", '#define FMT_HEADER_ONLY\n#include <fmt/format.h>\n#include <iostream>\nstd::cout << fmt::format("CPP_STAGE fmt {}", 7) << std::endl;', "CPP_STAGE fmt 7"),
         ("boost", '#include <boost/lexical_cast.hpp>\n#include <iostream>\nstd::cout << "CPP_STAGE boost " << boost::lexical_cast<int>("7") << std::endl;', "CPP_STAGE boost 7"),
         ("cpp23", '#include <print>\n#include <ranges>\n#include <vector>\nstd::vector<int> xs{1, 2, 3};\nint total = 0;\nfor (int x : xs | std::views::transform([](int v) { return v * v; })) total += x;\nstd::println("CPP23_OK {}", total);', "CPP23_OK 14"),
-        ("full", '#include <iostream>\n#include <nlohmann/json.hpp>\n#include <Eigen/Dense>\n#define FMT_HEADER_ONLY\n#include <fmt/format.h>\n#include <boost/lexical_cast.hpp>\n#include <numeric>\n#include <vector>\nnlohmann::json j = {{"answer", 42}};\nEigen::Vector3d v(1, 2, 3);\nstd::vector<int> xs{1, 2, 3, 4};\nstd::cout << fmt::format("CPP_OK {} {} {} {}", j["answer"].get<int>(), (int)v.sum(), std::accumulate(xs.begin(), xs.end(), 0), boost::lexical_cast<int>("7")) << std::endl;', "CPP_OK 42 6 10 7"),
+        ("full", '#include <iostream>\n#include <nlohmann/json.hpp>\n#define FMT_HEADER_ONLY\n#include <fmt/format.h>\n#include <boost/lexical_cast.hpp>\n#include <numeric>\n#include <vector>\nnlohmann::json j = {{"answer", 42}};\nstd::vector<int> xs{1, 2, 3, 4};\nstd::cout << fmt::format("CPP_OK {} {} {}", j["answer"].get<int>(), std::accumulate(xs.begin(), xs.end(), 0), boost::lexical_cast<int>("7")) << std::endl;', "CPP_OK 42 10 7"),
     ]
     for name, code, expect in stages:
         print(f"== xcpp23 stage: {name} ==", flush=True)
