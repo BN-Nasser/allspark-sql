@@ -60,16 +60,4 @@ RUN mamba install -y -c conda-forge \
 # later data work, gtest/catch2/doctest for testing habits).
 # Header-heavy libraries are cheap; heavyweight stacks (OpenCV, Qt,
 # Armadillo) are deliberately left out and can be added on demand.
-RUN mamba install -y -c conda-forge zstandard \
- && mamba create -y -n cling --override-channels -c conda-forge \
-      xeus-cpp clangdev clangxx \
-      boost eigen fmt spdlog nlohmann_json \
-      xtensor xsimd cxxopts doctest gtest catch2 gdb \
- && /opt/conda/bin/jupyter kernelspec install --sys-prefix \
-      /opt/conda/envs/cling/share/jupyter/kernels/xcpp20 \
- && /opt/conda/bin/jupyter kernelspec install --sys-prefix \
-      /opt/conda/envs/cling/share/jupyter/kernels/xcpp23 \
- && ln -sfn /opt/conda/envs/cling/include/eigen3/Eigen /opt/conda/envs/cling/include/Eigen \
- && mamba clean --all -f -y \
- && fix-permissions /opt/conda
 USER jovyan
