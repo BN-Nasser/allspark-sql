@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the v9 kernels inside the image: data-science Python + C++.
+"""Verify the v11 kernels inside the image: data-science Python + C++.
 
 Run inside the image (CI does this before any publish):
 
@@ -7,10 +7,10 @@ Run inside the image (CI does this before any publish):
 
 Checks, in order:
   1. Every premium data-science library imports and reports a version.
-  2. Jupyter sees the python3, xsql (SQL) and xcpp17 (C++) kernelspecs.
+  2. Jupyter sees the python3, xsql (SQL) and xcpp23 (C++) kernelspecs.
   3. A real Python cell (pandas + plotly + seaborn) executes via
      jupyter_client and returns the expected output.
-  4. A real C++17 cell (std + nlohmann/json + Eigen) executes via
+  4. A real C++23 cell (std + nlohmann/json + Eigen) executes via
      jupyter_client and returns the expected output.
 
 Exits nonzero on the first failure, naming what failed.
@@ -28,7 +28,7 @@ DS_LIBRARIES = [
     "bokeh", "altair", "ipywidgets", "tqdm", "joblib",
 ]
 
-REQUIRED_KERNELS = {"python3", "xsql", "xcpp17"}
+REQUIRED_KERNELS = {"python3", "xsql", "xcpp23"}
 
 
 def check_imports():
@@ -50,7 +50,7 @@ def check_kernelspecs():
     missing = REQUIRED_KERNELS - set(specs)
     if missing:
         raise SystemExit(f"FAIL: missing kernelspecs: {sorted(missing)}")
-    print("  python3 + xsql + xcpp17 present")
+    print("  python3 + xsql + xcpp23 present")
 
 
 def run_cell(kernel_name, code, expect, timeout=180):
@@ -146,11 +146,12 @@ def main():
         ("eigen", '#include <Eigen/Dense>\n#include <iostream>\nEigen::Vector3d v(1, 2, 3);\nstd::cout << "CPP_STAGE eigen " << (int)v.sum() << std::endl;', "CPP_STAGE eigen 6"),
         ("fmt", '#define FMT_HEADER_ONLY\n#include <fmt/format.h>\n#include <iostream>\nstd::cout << fmt::format("CPP_STAGE fmt {}", 7) << std::endl;', "CPP_STAGE fmt 7"),
         ("boost", '#include <boost/lexical_cast.hpp>\n#include <iostream>\nstd::cout << "CPP_STAGE boost " << boost::lexical_cast<int>("7") << std::endl;', "CPP_STAGE boost 7"),
+        ("cpp23", '#include <print>\n#include <ranges>\n#include <vector>\nstd::vector<int> xs{1, 2, 3};\nint total = 0;\nfor (int x : xs | std::views::transform([](int v) { return v * v; })) total += x;\nstd::println("CPP23_OK {}", total);', "CPP23_OK 14"),
         ("full", '#include <iostream>\n#include <nlohmann/json.hpp>\n#include <Eigen/Dense>\n#define FMT_HEADER_ONLY\n#include <fmt/format.h>\n#include <boost/lexical_cast.hpp>\n#include <numeric>\n#include <vector>\nnlohmann::json j = {{"answer", 42}};\nEigen::Vector3d v(1, 2, 3);\nstd::vector<int> xs{1, 2, 3, 4};\nstd::cout << fmt::format("CPP_OK {} {} {} {}", j["answer"].get<int>(), (int)v.sum(), std::accumulate(xs.begin(), xs.end(), 0), boost::lexical_cast<int>("7")) << std::endl;', "CPP_OK 42 6 10 7"),
     ]
     for name, code, expect in stages:
-        print(f"== xcpp17 stage: {name} ==", flush=True)
-        run_cell("xcpp17", code, expect=expect)
+        print(f"== xcpp23 stage: {name} ==", flush=True)
+        run_cell("xcpp23", code, expect=expect)
     print("ALL KERNEL TESTS PASS")
     return 0
 

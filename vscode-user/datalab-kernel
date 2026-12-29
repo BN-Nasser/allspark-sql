@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# datalab-kernel <python3|xcpp17|xsql|ir> <connection_file>
+# datalab-kernel <python3|xcpp23|xsql|ir> <connection_file>
 # Launched by VS Code / Antigravity through a host kernelspec; runs the
 # real kernel inside bnnasser/datalab. No Jupyter server URL or token:
 # the editor discovers these kernels automatically.
@@ -7,7 +7,7 @@ set -e
 kernel="$1"; conn="$2"
 case "$kernel" in
   python3) argv=(/opt/conda/bin/python -m ipykernel_launcher -f /tmp/datalab-connection.json) ;;
-  xcpp17)  argv=(/opt/conda/bin/python "$HOME/.local/share/datalab/xcpp-prelude-proxy.py" /tmp/datalab-connection.json "$HOME/.config/datalab/cpp-prelude.cpp") ;;
+  xcpp23)  argv=(/opt/conda/bin/python "$HOME/.local/share/datalab/xcpp-prelude-proxy.py" /tmp/datalab-connection.json "$HOME/.config/datalab/cpp-prelude.cpp") ;;
   xsql)    argv=(/opt/conda/bin/python /opt/conda/share/jupyter/mysql_kernel/kernel.py -f /tmp/datalab-connection.json) ;;
   ir)      argv=(/opt/conda/bin/R --slave -e 'IRkernel::main()' --args /tmp/datalab-connection.json) ;;
   *) echo "unknown datalab kernel: $kernel" >&2; exit 1 ;;

@@ -13,7 +13,7 @@ mkdir -p "$HOME/.local/share/datalab/browser-kernel"
 cat > "$HOME/.local/share/datalab/browser-kernel/kernel.json" <<JSON
 {
   "argv": ["/opt/conda/bin/python", "$HOME/.local/share/datalab/xcpp-prelude-proxy.py", "{connection_file}", "$HOME/.config/datalab/cpp-prelude.cpp"],
-  "display_name": "C++17",
+  "display_name": "C++23",
   "language": "c++"
 }
 JSON
@@ -33,7 +33,7 @@ JSON
   echo "kernel: $display"
 }
 install_spec datalab-python3 "DataLab Python 3" python
-install_spec datalab-xcpp17 "DataLab C++17" c++
+install_spec datalab-xcpp23 "DataLab C++23" c++
 install_spec datalab-xsql "DataLab SQL (MySQL)" sql
 install_spec datalab-ir "DataLab R" r
 echo "Done. Reload the editor window, open a notebook, Select Kernel:"

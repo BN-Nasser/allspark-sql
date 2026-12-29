@@ -1,5 +1,5 @@
-# allspark-sql v10: v6 base + fixed SQL kernel + premium data-science
-# Python stack + a C++ (xeus-cling) Jupyter kernel.
+# allspark-sql v11: v6 base + fixed SQL kernel + premium data-science
+# Python stack + a C++23 (xeus-cpp) Jupyter kernel.
 # The SQL kernel spec carries no credentials, so MYSQL_KERNEL_*
 # environment variables from Compose actually reach the kernel.
 FROM bnnasser/datalab:v6
@@ -27,7 +27,7 @@ RUN mamba install -y -c conda-forge \
  && mamba clean --all -f -y \
  && fix-permissions /opt/conda
 
-# --- C++ kernel (xeus-cling) in its own conda env -----------------------
+# --- C++23 kernel (xeus-cpp) in its own conda env -----------------------
 # Upstream recommends a fresh env for xeus-cling: its cling/ZeroMQ pins
 # can conflict with a full Jupyter/Spark env, and a separate env cannot
 # downgrade Python or Spark. The kernelspecs are then registered into
@@ -38,13 +38,13 @@ RUN mamba install -y -c conda-forge \
 # Header-heavy libraries are cheap; heavyweight stacks (OpenCV, Qt,
 # Armadillo) are deliberately left out and can be added on demand.
 RUN mamba create -y -n cling -c conda-forge \
-      xeus-cling 'libstdcxx-ng=12' 'libgcc-ng=12' \
+      xeus-cpp clangdev clangxx \
       boost eigen fmt spdlog nlohmann_json \
       xtensor xsimd cxxopts doctest gtest catch2 gdb \
  && /opt/conda/bin/jupyter kernelspec install --sys-prefix \
-      /opt/conda/envs/cling/share/jupyter/kernels/xcpp14 \
+      /opt/conda/envs/cling/share/jupyter/kernels/xcpp20 \
  && /opt/conda/bin/jupyter kernelspec install --sys-prefix \
-      /opt/conda/envs/cling/share/jupyter/kernels/xcpp17 \
+      /opt/conda/envs/cling/share/jupyter/kernels/xcpp23 \
  && ln -sfn /opt/conda/envs/cling/include/eigen3/Eigen /opt/conda/envs/cling/include/Eigen \
  && mamba clean --all -f -y \
  && fix-permissions /opt/conda

@@ -1,9 +1,9 @@
 # datalab — Jupyter + Spark with a MySQL SQL kernel
 
-[![Docker Hub](docs/badges/docker-hub.svg)](https://hub.docker.com/r/bnnasser/datalab)
-[![Image size](docs/badges/image-size.svg)](https://hub.docker.com/r/bnnasser/datalab/tags)
-[![Apache Spark 3.4.0](docs/badges/spark.svg)](https://spark.apache.org/)
-[![MySQL 8.0](docs/badges/mysql.svg)](https://www.mysql.com/)
+[![Docker Hub](https://img.shields.io/docker/pulls/bnnasser/datalab?style=for-the-badge&logo=docker)](https://hub.docker.com/r/bnnasser/datalab)
+[![Image size](https://img.shields.io/docker/image-size/bnnasser/datalab/latest?style=for-the-badge&logo=docker)](https://hub.docker.com/r/bnnasser/datalab/tags)
+[![Spark](https://img.shields.io/badge/Apache%20Spark-3.4.0-orange?style=for-the-badge&logo=apachespark)](https://spark.apache.org/)
+[![MySQL](https://img.shields.io/badge/MySQL-8.0-blue?style=for-the-badge&logo=mysql)](https://www.mysql.com/)
 
 A ready-to-run Jupyter notebook image (Jupyter docker-stacks base + Apache
 Spark 3.4.0) with a custom **SQL (MySQL)** kernel: pick the kernel, type
@@ -89,7 +89,7 @@ the notebook:
 | Kernel | What you get |
 |---|---|
 | **Python 3** | Premium data-science stack: NumPy, Pandas, Matplotlib, Seaborn, Plotly, SciPy, scikit-learn, statsmodels, SymPy, NetworkX, XGBoost, LightGBM, Polars, PyArrow, openpyxl/xlrd, SQLAlchemy, psycopg2, DuckDB, Bokeh, Altair, ipywidgets, tqdm, joblib — on top of Spark 3.4 (PySpark) |
-| **C++17** (also C++14) | xeus-cling interactive C++ with Boost, Eigen, fmt, spdlog, nlohmann/json, xtensor/xsimd, cxxopts, doctest, GoogleTest and Catch2 headers ready to `#include` — curated for learning C++ and small projects, no heavyweight stacks |
+| **C++17** (also C++14) | xeus-cpp interactive C++23 with Boost, Eigen, fmt, spdlog, nlohmann/json, xtensor/xsimd, cxxopts, doctest, GoogleTest and Catch2 headers ready to `#include` — curated for learning C++ and small projects, no heavyweight stacks |
 | **SQL (MySQL)** | The custom kernel described below: SQL cells, result grids, dump loading with `USE <name>;` |
 | **R** | IRkernel, inherited from the Jupyter docker-stacks base |
 
@@ -99,7 +99,7 @@ df = pd.DataFrame({"x": [1, 2, 3], "y": [4, 5, 6]})
 px.line(df, x="x", y="y").show()
 ```
 
-First C++ cell (pick the **C++17** kernel):
+First C++ cell (pick the **C++23** kernel):
 
 ```cpp
 #include <iostream>
@@ -186,7 +186,8 @@ does when executing a `.sql` file:
 
 | Tag | Contents |
 |---|---|
-| `latest`, `v10` | Current release: premium data-science Python stack + C++17/C++14 kernels + fixed O(n) DELIMITER-aware dump loader (SQL kernel 1.2.1) + code formatters (black, sqlfluff, clang-format) |
+| `latest`, `v11` | Current release: C++23 kernel (xeus-cpp) + premium data-science Python stack + fixed O(n) DELIMITER-aware dump loader (SQL kernel 1.2.1) + code formatters (black, sqlfluff, clang-format) |
+| `v10` | Previous release: C++17 kernel (xeus-cling) with formatters |
 | `v9` | Previous release: same stack without the Python/SQL formatters |
 | `v8` | SQL kernel takes its password from the environment (credential-free kernel spec) |
 | `v7` | Fixed O(n) DELIMITER-aware dump loader (SQL kernel 1.2) |
