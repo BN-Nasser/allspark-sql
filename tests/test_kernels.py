@@ -15,7 +15,7 @@ Checks, in order:
 
 Exits nonzero on the first failure, naming what failed.
 """
-import importlib
+import importlib, time
 import sys
 
 DS_LIBRARIES = [
@@ -69,8 +69,11 @@ def run_cell(kernel_name, code, expect, timeout=180, session=None, keep=False):
     try:
         client.wait_for_ready(timeout=timeout)
         msg_id = client.execute(code, allow_stdin=True)
+        deadline = time.time() + timeout
         output = []
         while True:
+            if time.time() > deadline:
+                raise SystemExit(f'FAIL: {kernel_name} cell timed out after {timeout}s: {code[:80]}')
             try:
                 stdin_msg = client.get_stdin_msg(timeout=0)
                 if stdin_msg["msg_type"] == "input_request":
@@ -196,6 +199,12 @@ def main():
     run_cell("datalab-xcpp23",
              'int x; int y; cout << "please enter your age :\\n"; cin >> x >> y; cout << "CHAIN " << x + y << endl;',
              expect="CHAIN 52", session=session)
+    print("== xcpp23 stage: eigen ==", flush=True)
+    run_cell("xcpp23",
+             '#define EIGEN_DONT_VECTORIZE\n#include <Eigen/Dense>\n#include <iostream>\n'
+             'Eigen::Matrix2d m; m << 1, 2, 3, 4;\n'
+             'std::cout << "EIGEN_OK " << m.determinant() << std::endl;',
+             expect="EIGEN_OK -2", timeout=600)
     print("ALL KERNEL TESTS PASS")
     return 0
 
