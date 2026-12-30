@@ -51,7 +51,7 @@ def maybe_prepend(frames, key, prelude_path):
 
 def _printf(text):
     esc = text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
-    return '#include <cstdio>\nprintf("' + esc + '");'
+    return '#include <cstdio>\nstd::printf("' + esc + '");'
 
 def handle_go(code, prelude_path):
     """%go commands: set/add/show/stop/del N. Returns code to execute, or None."""
