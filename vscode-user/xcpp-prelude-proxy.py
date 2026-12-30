@@ -112,15 +112,25 @@ def handle_cin(code, frames, header):
                 STDIN_FRONT.send_multipart(cand + [DELIM, sign(STDIN_KEY, parts)] + parts)
             except Exception:
                 pass
-        values.append(STDIN_REPLIES.get())
+        reply = STDIN_REPLIES.get()
+        if reply == "":
+            return '#include <cstdio>\nstd::printf("[cin] cancelled\\n");'
+        values.append(reply)
     joined = " ".join(values).replace("\\", "\\\\").replace('"', '\\"')
     return ('#pragma clang diagnostic push\n#pragma clang diagnostic ignored "-Winline-namespace-reopened-noninline"\n#include <sstream>\n#include <iostream>\n#pragma clang diagnostic pop\n'
             'std::cin.rdbuf((new std::istringstream("' + joined + '"))->rdbuf());\n' + code)
 
 
-def pump(src, dst, key=None, prelude_path=None, stdin_front=False):
+def pump(src, dst, key=None, prelude_path=None, stdin_front=False, control_front=False):
     while True:
         frames = src.recv_multipart()
+        if control_front:
+            try:
+                i = frames.index(DELIM)
+                if json.loads(frames[i + 2]).get("msg_type") in ("interrupt_request", "shutdown_request"):
+                    STDIN_REPLIES.put("")
+            except Exception:
+                pass
         if stdin_front:
             try:
                 i = frames.index(DELIM)
@@ -173,7 +183,7 @@ def main():
     threads = [
         threading.Thread(target=pump, args=(front["shell"], inner_socks["shell"], key, prelude_path), daemon=True),
         threading.Thread(target=pump, args=(inner_socks["shell"], front["shell"]), daemon=True),
-        threading.Thread(target=pump, args=(front["control"], inner_socks["control"]), daemon=True),
+        threading.Thread(target=pump, args=(front["control"], inner_socks["control"]), kwargs={"control_front": True}, daemon=True),
         threading.Thread(target=pump, args=(inner_socks["control"], front["control"]), daemon=True),
         threading.Thread(target=pump, args=(front["stdin"], inner_socks["stdin"]), kwargs={"stdin_front": True}, daemon=True),
         threading.Thread(target=pump, args=(inner_socks["stdin"], front["stdin"]), daemon=True),
