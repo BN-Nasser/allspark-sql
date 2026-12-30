@@ -151,11 +151,16 @@ def handle_go(code, prelude_path):
 def handle_cin(code, frames, header):
     """xeus-cpp has no stdin: prompt via Jupyter input_request ourselves,
     then feed the answers to std::cin through an istringstream."""
-    if STDIN_FRONT is None or not re.search(r"\bcin\s*>>", code):
+    if STDIN_FRONT is None or not re.search(r"\bcin\s*>>|\bgetline\s*\(\s*(?:std::)?cin\s*,", code):
         return code
-    last_cin = max(m.start() for m in re.finditer(r"\bcin\s*>>", code))
+    last_cin = max(m.start() for m in re.finditer(r"\bcin\s*>>|\bgetline\s*\(\s*(?:std::)?cin\s*,", code))
     prompts = [m.group(1) for m in re.finditer(r'(?:std::)?cout\s*<<\s*"((?:\\.|[^"\\])*)"', code) if m.start() < last_cin]
     count = sum(stmt.count(">>") for stmt in code.split(";") if re.search(r"\bcin\s*>>", stmt))
+    count += len(re.findall(r"\bgetline\s*\(\s*(?:std::)?cin\s*,", code))
+    # Literal-bound loop around a single cin: prompt once per iteration.
+    loop = re.search(r"for\s*\([^;]*;\s*\w+\s*<\s*(\d+)\s*;", code)
+    loop_n = int(loop.group(1)) if loop and count == 1 else 1
+    count *= loop_n
     values = []
     identity = frames[:frames.index(DELIM)]
     for n in range(count):
@@ -182,7 +187,8 @@ def handle_cin(code, frames, header):
     # Rewrite standalone cin statements so every target receives its
     # own answer: strings get it verbatim, other types parse it alone.
     answers = [v.strip() for v in values]
-    stmt_re = re.compile(r"(?m)(^|[;{}][ \t]*)(?:std::)?cin\s*((?:>>\s*[^;>\n]+)+);")
+    loop_answers = answers if loop_n > 1 else None
+    stmt_re = re.compile(r"(?m)(^|(?<=[;{}])[ \t]*)(?:(?:std::)?cin\s*((?:>>\s*[^;>\n]+)+)|(?:std::)?getline\s*\(\s*(?:std::)?cin\s*,\s*([^);]+)\));")
     used = [0]
 
     def cpp_str(text):
@@ -190,7 +196,10 @@ def handle_cin(code, frames, header):
         return 'std::string("' + esc + '")'
 
     def repl(m):
-        targets = [t.strip() for t in m.group(2).split(">>") if t.strip()]
+        if m.group(3):
+            targets = [m.group(3).strip()]
+        else:
+            targets = [t.strip() for t in m.group(2).split(">>") if t.strip()]
         out = []
         for target in targets:
             ans = answers[used[0]] if used[0] < len(answers) else ""
@@ -200,16 +209,28 @@ def handle_cin(code, frames, header):
 
     helper_name = '__datalab_input_' + uuid.uuid4().hex[:8]
     rewritten = stmt_re.sub(repl, code)
-    if used[0] != count or re.search(r"\bcin\s*>>", rewritten):
+    if used[0] * loop_n != count or re.search(r"\bcin\s*>>|\bgetline\s*\(\s*(?:std::)?cin\s*,", rewritten):
         # Complex context (loop/condition): fall back to the joined stream.
         joined = " ".join(answers).replace("\\", "\\\\").replace('"', '\\"')
         return ('#include <sstream>\n#include <iostream>\n'
                 'std::cin.rdbuf((new std::istringstream("' + joined + '"))->rdbuf());\n' + code)
+    if loop_n > 1:
+        embedded = ", ".join(cpp_str(a) for a in answers)
+        helper = (
+            '#include <sstream>\n#include <string>\n#include <type_traits>\n#include <vector>\n'
+            'auto ' + helper_name + ' = [__answers = std::vector<std::string>{' + embedded + '}, __i = 0](auto& __target, const std::string&) mutable {\n'
+            '  const std::string __answer = __answers[__i++ % __answers.size()];\n'
+            '  if constexpr (std::is_same_v<std::decay_t<decltype(__target)>, std::string>) { __target = __answer; }\n'
+            '  else { std::istringstream __ss(__answer); __ss >> __target; }\n'
+            '};\n')
+        return helper + rewritten
     helper = (
         '#include <sstream>\n#include <string>\n#include <type_traits>\n'
         'auto ' + helper_name + ' = [](auto& __target, const std::string& __answer) {\n'
         '  if constexpr (std::is_same_v<std::decay_t<decltype(__target)>, std::string>) {\n'
         '    __target = __answer;\n'
+        '  } else if constexpr (std::is_same_v<std::decay_t<decltype(__target)>, bool>) {\n'
+        '    __target = (__answer == "true" || __answer == "1" || __answer == "yes");\n'
         '  } else {\n'
         '    std::istringstream __ss(__answer);\n'
         '    __ss >> __target;\n'

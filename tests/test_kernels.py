@@ -54,6 +54,7 @@ def check_kernelspecs():
 
 
 CANCEL_NEXT = False
+ANSWERS = []  # queued replies
 
 def run_cell(kernel_name, code, expect, timeout=180, session=None, keep=False):
     """Execute one cell on a real kernel; assert `expect` in its output."""
@@ -78,11 +79,13 @@ def run_cell(kernel_name, code, expect, timeout=180, session=None, keep=False):
                 stdin_msg = client.get_stdin_msg(timeout=0)
                 if stdin_msg["msg_type"] == "input_request":
                     prompt = stdin_msg["content"].get("prompt", ""); print(f"INPUT_REQUEST {prompt!r}", flush=True)
-                    assert "\\n" not in prompt, f"literal escape in prompt: {prompt!r}"
+                    assert "\\n" not in prompt and "\\t" not in prompt, f"literal escape in prompt: {prompt!r}"
                     global CANCEL_NEXT
                     if CANCEL_NEXT:
                         CANCEL_NEXT = False
                         client.input("")
+                    elif ANSWERS:
+                        client.input(ANSWERS.pop(0))
                     else:
                         client.input("50" if "age" in prompt else "5000" if "salary" in prompt else "mohamed nasser")
             except Exception:
@@ -214,6 +217,34 @@ def main():
     run_cell("datalab-xcpp23",
              'int x; int y; cout << "please enter your age :\\n"; cin >> x >> y; cout << "CHAIN " << x + y << endl;',
              expect="CHAIN 100", session=session)
+    # Exhaustive cin matrix (same session: prior definitions exist).
+    def cin_case(answers, code, expect):
+        ANSWERS.extend(answers)
+        run_cell("datalab-xcpp23", code, expect=expect, session=session, keep=True)
+    cin_case(["7", "2.5", "3.25", "Z", "true"],
+             'int i; float f; double d; char c; bool b;'
+             'cout << "i:\\t"; cin >> i; cout << "f:"; cin >> f;'
+             'cout << "d:"; cin >> d; cout << "c:"; cin >> c; cout << "b:"; cin >> b;'
+             'cout << "TYPES " << i << " " << f << " " << d << " " << c << " " << b << endl;',
+             "TYPES 7 2.5 3.25 Z 1")
+    cin_case(["0"], 'bool b; cin >> b; cout << "BOOL0 " << b << endl;', "BOOL0 0")
+    cin_case(["محمد ناصر"], 'string s; cout << "name:"; cin >> s; cout << "AR " << s << endl;', "AR محمد ناصر")
+    cin_case(["hello wide world"], 'string s; cout << "line:"; getline(cin, s); cout << "GL " << s << endl;', "GL hello wide world")
+    cin_case(["42"], 'int v = 0; if (true) { cin >> v; } cout << "IF " << v << endl;', "IF 42")
+    cin_case(["1", "2", "3"],
+             'int sum = 0; int v; for (int k = 0; k < 3; k++) { cin >> v; sum += v; }'
+             'cout << "LOOP " << sum << endl;', "LOOP 6")
+    cin_case(["-5"], 'int v; cin >> v; cout << "NEG " << v << endl;', "NEG -5")
+    CANCEL_NEXT = True
+    run_cell("datalab-xcpp23", 'string s; cin >> s; cout << "NEVER" << endl;',
+             expect="[cin] cancelled", session=session, keep=True)
+    # %go interactions: add/show/del/stop, then cin still works.
+    run_cell("datalab-xcpp23", "%go add\n#include <vector>", expect="[go] saved", session=session, keep=True)
+    run_cell("datalab-xcpp23", "%go show", expect="running in every cell", session=session, keep=True)
+    run_cell("datalab-xcpp23", "std::vector<int> gv{1,2}; cout << \"GO_VEC \" << gv.size() << endl;",
+             expect="GO_VEC 2", session=session, keep=True)
+    cin_case(["9"], 'int v; cin >> v; cout << "GO_CIN " << v << endl;', "GO_CIN 9")
+    run_cell("datalab-xcpp23", "%go stop", expect="[go] stopped", session=session)
     print("== xcpp23 stage: eigen ==", flush=True)
     run_cell("datalab-xcpp23",
              '#include <Eigen/Dense>\n#include <iostream>\n'
