@@ -95,7 +95,7 @@ def handle_cin(code, frames, header):
     if STDIN_FRONT is None or not re.search(r"\bcin\s*>>", code):
         return code
     prompts = re.findall(r'cout\s*<<\s*"([^"]*)"', code)
-    count = len(re.findall(r"\bcin\s*>>", code))
+    count = sum(stmt.count(">>") for stmt in code.split(";") if re.search(r"\bcin\s*>>", stmt))
     values = []
     identity = frames[:frames.index(DELIM)]
     for n in range(count):
