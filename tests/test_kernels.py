@@ -182,6 +182,10 @@ def main():
     session = run_cell("datalab-xcpp23",
              '%go\n#include <iostream>\n#include <string>\nusing namespace std;',
              expect="[go] saved", keep=True)
+    # Mohamed's exact earlier cell: name/age already defined in session.
+    run_cell("datalab-xcpp23",
+             'int age = 26;\nstring name ="mohamer nasser";\ncout << name << age << endl;',
+             expect="mohamer nasser26", session=session, keep=True)
     global CANCEL_NEXT
     CANCEL_NEXT = True
     run_cell("datalab-xcpp23",

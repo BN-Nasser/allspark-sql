@@ -143,6 +143,7 @@ def handle_go(code, prelude_path):
     else:
         return _printf("[go] usage: %go | %go add | %go show | %go del N | %go stop\n")
     globals()["SESSION_PRELUDE"] = new
+    DECLARED.update(declared_names(body))
     numbered = "\n".join(f"{n}. {l}" for n, l in enumerate(new.splitlines(), 1))
     return body + "\n" + _printf("[go] saved, runs in every cell:\n" + numbered + "\n")
 
