@@ -74,7 +74,7 @@ def run_cell(kernel_name, code, expect, timeout=180, session=None, keep=False):
             try:
                 stdin_msg = client.get_stdin_msg(timeout=0)
                 if stdin_msg["msg_type"] == "input_request":
-                    prompt = stdin_msg["content"].get("prompt", "")
+                    prompt = stdin_msg["content"].get("prompt", ""); print(f"INPUT_REQUEST {prompt!r}", flush=True)
                     assert "\\n" not in prompt, f"literal escape in prompt: {prompt!r}"
                     global CANCEL_NEXT
                     if CANCEL_NEXT:
