@@ -68,8 +68,18 @@ def declared_names(code):
     return set(_DECL_RE.findall(clean))
 
 def _has_top_level_defs(code):
+    # The injected cin helper lambda is not a user definition.
+    lines, skip = [], False
+    for l in code.splitlines():
+        if "__datalab_input_" in l and "= [" in l:
+            skip = True
+        if not skip:
+            lines.append(l)
+        if skip and l.strip() == "};":
+            skip = False
+    code = "\n".join(lines)
     return bool(re.search(r"(?m)^[ \t]*(?:class|struct|enum|namespace|template)\b", code)
-                or re.search(r"(?m)^[ \t]*[\w:<>,&* ]+?\b(?!if\b|for\b|while\b|switch\b|catch\b)"
+                or re.search(r"(?m)^[ \t]*[\w:<>,&* ]+?\b(?!if\b|for\b|while\b|switch\b|catch\b|constexpr\b|else\b|return\b)"
                              r"[A-Za-z_]\w*\s*\([^;{}]*\)\s*\{", code))
 
 def auto_scope(code):
