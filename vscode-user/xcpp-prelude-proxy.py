@@ -9,6 +9,7 @@ SESSION_PRELUDE = ""  # per-notebook: lives only in this kernel session
 STDIN_FRONT = None
 STDIN_KEY = ""
 STDIN_REPLIES = queue.Queue()
+DECLARED = set()  # variable names already declared in this kernel session
 
 def sign(key, parts):
     if not key:
@@ -37,9 +38,9 @@ def maybe_prepend(frames, key, prelude_path):
             code = "#define EIGEN_DONT_VECTORIZE\n" + code
         if "#include <spdlog/" in code and "FMT_CONSTEVAL" not in code:
             code = "#define FMT_CONSTEVAL\n#define SPDLOG_HEADER_ONLY\n" + code
-        code = handle_cin(code, frames, header)
+        code = auto_scope(handle_cin(code, frames, header))
         content["code"] = code
-        prelude = SESSION_PRELUDE
+        prelude = prelude_for_cell(SESSION_PRELUDE)
         if not prelude or code.lstrip().startswith(prelude.splitlines()[0]):
             frames = list(frames)
             frames[i + 5] = json.dumps(content).encode()
@@ -52,6 +53,59 @@ def maybe_prepend(frames, key, prelude_path):
         return frames
     except Exception:
         return frames
+
+_TYPES = (r"(?:std::)?(?:string|wstring|int|long|short|float|double|char|bool|auto|"
+          r"size_t|int8_t|int16_t|int32_t|int64_t|uint8_t|uint16_t|uint32_t|uint64_t|"
+          r"vector|map|unordered_map|set|unordered_set|pair|array|deque|list|"
+          r"unique_ptr|shared_ptr|optional|Matrix2d|Matrix3d|MatrixXd|VectorXd)")
+_DECL_RE = re.compile(
+    r"(?m)^[ \t]*(?:const\s+|static\s+|unsigned\s+|signed\s+|long\s+|constexpr\s+)*"
+    + _TYPES + r"(?:\s*<[^;{}()]*>)?\s*[*&]*\s*([A-Za-z_]\w*)\s*(?:;|=|\(|\{|\[|,)")
+
+def declared_names(code):
+    clean = re.sub(r'"(?:\\.|[^"\\])*"', '""', code)
+    clean = re.sub(r"//[^\n]*", "", clean)
+    return set(_DECL_RE.findall(clean))
+
+def _has_top_level_defs(code):
+    return bool(re.search(r"(?m)^[ \t]*(?:class|struct|enum|namespace|template)\b", code)
+                or re.search(r"(?m)^[ \t]*[\w:<>,&* ]+?\b(?!if\b|for\b|while\b|switch\b|catch\b)"
+                             r"[A-Za-z_]\w*\s*\([^;{}]*\)\s*\{", code))
+
+def auto_scope(code):
+    """Re-running a cell must never die with 'redefinition': if the cell
+    re-declares a variable from an earlier run, run it inside a block
+    scope so its declarations shadow the old ones. First runs stay
+    unscoped, so variables still persist across cells."""
+    names = declared_names(code)
+    if not names:
+        return code
+    if not (names & DECLARED) or _has_top_level_defs(code):
+        DECLARED.update(names)
+        return code
+    hoisted, body = [], []
+    for line in code.splitlines():
+        if re.match(r"\s*(#|using\s+(namespace\s+)?[\w:]+;|typedef\b)", line):
+            hoisted.append(line)
+        else:
+            body.append(line)
+    return "\n".join(hoisted + ["{"] + body + ["}"])
+
+def prelude_for_cell(prelude):
+    # The %go body already ran once when saved; only its includes/using/
+    # defines may repeat in later cells, never its variable declarations.
+    keep = []
+    for line in prelude.splitlines():
+        if declared_names(line) and not re.match(r"\s*(#|using\b)", line):
+            continue
+        keep.append(line)
+    return "\n".join(keep).strip()
+
+def clean_prompt(raw):
+    text = (raw.replace("\\n", "\n").replace("\\t", " ")
+               .replace("\\r", "").replace('\\"', '"').replace("\\\\", "\\"))
+    return text.strip()
+
 
 def _printf(text):
     esc = text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
@@ -99,12 +153,12 @@ def handle_cin(code, frames, header):
     if STDIN_FRONT is None or not re.search(r"\bcin\s*>>", code):
         return code
     last_cin = max(m.start() for m in re.finditer(r"\bcin\s*>>", code))
-    prompts = [m.group(1) for m in re.finditer(r'cout\s*<<\s*"([^"]*)"', code) if m.start() < last_cin]
+    prompts = [m.group(1) for m in re.finditer(r'(?:std::)?cout\s*<<\s*"((?:\\.|[^"\\])*)"', code) if m.start() < last_cin]
     count = sum(stmt.count(">>") for stmt in code.split(";") if re.search(r"\bcin\s*>>", stmt))
     values = []
     identity = frames[:frames.index(DELIM)]
     for n in range(count):
-        prompt = prompts[min(n, len(prompts)-1)].encode().decode("unicode_escape").rstrip("\n") if prompts else ""
+        prompt = clean_prompt(prompts[min(n, len(prompts)-1)]) if prompts else ""
         req_header = {
             "msg_id": uuid.uuid4().hex, "username": "kernel",
             "session": header.get("session", ""), "msg_type": "input_request",

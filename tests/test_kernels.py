@@ -196,6 +196,17 @@ def main():
              'cout << "your age is :"<< age << endl ;\n'
              'cout << "your sallary is :" << salary << endl ;',
              expect="your sallary is :5000", session=session, keep=True)
+    # Same cell re-run twice more: no redefinition, cin prompts clean.
+    for _ in range(2):
+        run_cell("datalab-xcpp23",
+                 'string name ;\nint age ;\nfloat salary;\n'
+                 'cout<< "please enter your name : \\n";\ncin>> name  ;\n'
+                 'cout<<"please enter your age :\\n";\ncin>> age ;\n'
+                 'cout<<"please enter your salary : \\n";\ncin >> salary ;\n'
+                 'cout<< "your name is :" << name << endl ;\n'
+                 'cout << "your age is :"<< age << endl ;\n'
+                 'cout << "your sallary is :" << salary << endl ;',
+                 expect="your sallary is :5000", session=session, keep=True)
     run_cell("datalab-xcpp23",
              'int x; int y; cout << "please enter your age :\\n"; cin >> x >> y; cout << "CHAIN " << x + y << endl;',
              expect="CHAIN 52", session=session)
