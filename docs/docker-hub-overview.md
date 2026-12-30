@@ -134,7 +134,7 @@ against MySQL 8. If anything fails, nothing is published.
 ## Tags
 
 - `latest` — always the newest tested release
-- `v15`, `v14`, … — pinned releases for rollback
+- `1.5.0`, `1.4.0`, … — semantic-versioned releases for rollback (older `v15`-style tags remain)
 
 ## License
 
