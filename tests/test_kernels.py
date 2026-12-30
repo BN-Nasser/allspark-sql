@@ -230,8 +230,19 @@ def main():
              'cout << "TYPES " << i << " " << f << " " << d << " " << c << " " << b << endl;',
              "TYPES 7 2.5 3.25 Z 1")
     cin_case(["0"], 'bool b; cin >> b; cout << "BOOL0 " << b << endl;', "BOOL0 0")
+    # Single-line declarations after the first must be tracked too:
+    # TYPES declared b mid-line, so every cell below re-declares a name
+    # the session already has and must auto-scope instead of erroring.
+    cin_case(["8", "true"], 'int i; bool b; cin >> i >> b; cout << "SINGLE " << i << b << endl;', "SINGLE 81")
+    cin_case(["3", "4"], 'int p, q; cin >> p >> q; cout << "MULTI " << p + q << endl;', "MULTI 7")
+    cin_case(["5", "6"], 'int p, q; cin >> p >> q; cout << "MULTI " << p + q << endl;', "MULTI 11")
+    for _ in range(2):
+        run_cell("datalab-xcpp23",
+                 'int z = 1; int w = 2; cout << "PAIR " << z + w << endl;',
+                 expect="PAIR 3", session=session, keep=True)
     cin_case(["محمد ناصر"], 'string s; cout << "name:"; cin >> s; cout << "AR " << s << endl;', "AR محمد ناصر")
     cin_case(["hello wide world"], 'string s; cout << "line:"; getline(cin, s); cout << "GL " << s << endl;', "GL hello wide world")
+    cin_case(["qualified name"], 'std::string s; cin >> s; cout << "QUAL " << s << endl;', "QUAL qualified name")
     cin_case(["42"], 'int v = 0; if (true) { cin >> v; } cout << "IF " << v << endl;', "IF 42")
     cin_case(["1", "2", "3"],
              'int sum = 0; int v; for (int k = 0; k < 3; k++) { cin >> v; sum += v; }'
@@ -243,16 +254,23 @@ def main():
     # %go interactions: add/show/del/stop, then cin still works.
     run_cell("datalab-xcpp23", "%go add\n#include <vector>", expect="[go] saved", session=session, keep=True)
     run_cell("datalab-xcpp23", "%go show", expect="running in every cell", session=session, keep=True)
-    run_cell("datalab-xcpp23", "std::vector<int> gv{1,2}; cout << \"GO_VEC \" << gv.size() << endl;",
-             expect="GO_VEC 2", session=session, keep=True)
+    for _ in range(2):
+        run_cell("datalab-xcpp23", "std::vector<int> gv{1,2}; cout << \"GO_VEC \" << gv.size() << endl;",
+                 expect="GO_VEC 2", session=session, keep=True)
     cin_case(["9"], 'int v; cin >> v; cout << "GO_CIN " << v << endl;', "GO_CIN 9")
     run_cell("datalab-xcpp23", "%go stop", expect="[go] stopped", session=session)
     print("== xcpp23 stage: eigen ==", flush=True)
+    eigen_session = run_cell("datalab-xcpp23",
+             '#include <Eigen/Dense>\n#include <iostream>\n'
+             'Eigen::Matrix2d m; m << 1, 2, 3, 4;\n'
+             'std::cout << "EIGEN_OK " << m.determinant() << std::endl;',
+             expect="EIGEN_OK -2", timeout=600, keep=True)
+    # Re-running the Eigen cell must auto-scope the qualified declaration.
     run_cell("datalab-xcpp23",
              '#include <Eigen/Dense>\n#include <iostream>\n'
              'Eigen::Matrix2d m; m << 1, 2, 3, 4;\n'
              'std::cout << "EIGEN_OK " << m.determinant() << std::endl;',
-             expect="EIGEN_OK -2", timeout=600)
+             expect="EIGEN_OK -2", timeout=600, session=eigen_session)
 
     # Full C++ library coverage: every shipped header exercised in a cell.
     cpp_libs = [

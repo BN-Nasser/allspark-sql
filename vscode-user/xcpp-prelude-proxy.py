@@ -56,18 +56,105 @@ def maybe_prepend(frames, key, prelude_path):
     except Exception:
         return frames
 
-_TYPES = (r"(?:std::)?(?:string|wstring|int|long|short|float|double|char|bool|auto|"
-          r"size_t|int8_t|int16_t|int32_t|int64_t|uint8_t|uint16_t|uint32_t|uint64_t|"
-          r"vector|map|unordered_map|set|unordered_set|pair|array|deque|list|"
-          r"unique_ptr|shared_ptr|optional|Matrix2d|Matrix3d|MatrixXd|VectorXd)")
+_NOT_TYPES = {
+    "alignof", "assert", "break", "case", "catch", "class", "co_await",
+    "co_return", "co_yield", "continue", "default", "delete", "do", "else",
+    "enum", "explicit", "for", "friend", "goto", "if", "namespace", "new",
+    "operator", "private", "protected", "public", "return", "sizeof",
+    "static_assert", "struct", "switch", "template", "throw", "try",
+    "typedef", "typeid", "typename", "union", "using", "virtual", "while",
+}
+# A declaration may start at the beginning of a cell/line or right after
+# a statement/block boundary on the SAME line: the exhaustive TYPES cell
+# is one line (`int i; float f; ... bool b;`), and anchoring to line
+# starts recorded only `i`, so the next cell's `bool b;` redefined b.
+# The type may be builtin, qualified (Eigen::Matrix2d, std::string), a
+# template, or a user/typedef name (`myint x;`).
 _DECL_RE = re.compile(
-    r"(?m)^[ \t]*(?:const\s+|static\s+|unsigned\s+|signed\s+|long\s+|constexpr\s+)*"
-    + _TYPES + r"(?:\s*<[^;{}()]*>)?\s*[*&]*\s*([A-Za-z_]\w*)\s*(?:;|=|\(|\{|\[|,)")
+    r"(?m)(?:^|(?<=[;{}]))[ \t]*"
+    r"(?:(?:const|constexpr|static|extern|mutable|volatile|register|"
+    r"thread_local|inline|unsigned|signed|long|short)\s+)*"
+    r"([A-Za-z_]\w*(?:::[A-Za-z_]\w*)*)(?![A-Za-z0-9_])"
+    r"(?:\s*<[^;{}]*>)?(?:\s+const)?"
+    r"(?=\s*(?:[*&]+\s*(?:const\s+)?[A-Za-z_]\w*|[A-Za-z_]\w*|\[\s*[A-Za-z_]|\(\s*\*))")
+
+def _clean_code(code):
+    # Blank strings/chars/comments/preprocessor lines (keeping newlines
+    # and positions) so their ';'/'{' cannot fake statement boundaries.
+    def blank(m):
+        return "".join("\n" if ch == "\n" else " " for ch in m.group(0))
+    return re.sub(
+        r'(?ms)R"([A-Za-z_]\w*)\(.*?\)\1"|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\''
+        r"|//[^\n]*|/\*.*?\*/|^[ \t]*#[^\n]*",
+        blank, code)
+
+def _statement_text(clean, start):
+    """Text from `start` to the ';' ending this statement (depth-aware,
+    so commas/semicolons inside (), [] and {} initializers don't split)."""
+    depth = {"(": 0, "[": 0, "{": 0}
+    pairs = {")": "(", "]": "[", "}": "{"}
+    for i in range(start, len(clean)):
+        ch = clean[i]
+        if ch in depth:
+            depth[ch] += 1
+        elif ch in pairs:
+            depth[pairs[ch]] = max(0, depth[pairs[ch]] - 1)
+        elif ch == ";" and not any(depth.values()):
+            return clean[start:i]
+    return clean[start:]
+
+def _declarator_names(rest):
+    """Names from a declarator list: `x = 1, *p = &x, arr[3]` -> x,p,arr;
+    structured bindings `[a, b] = ...` -> a,b. Empty if not a declaration."""
+    rest = rest.strip()
+    if rest.startswith("["):
+        end = rest.find("]")
+        if end < 0:
+            return set()
+        return set(re.findall(r"[A-Za-z_]\w*", rest[1:end]))
+    chunks, depth, cur = [], {"(": 0, "[": 0, "{": 0}, ""
+    pairs = {")": "(", "]": "[", "}": "{"}
+    for ch in rest:
+        if ch in depth:
+            depth[ch] += 1
+        elif ch in pairs:
+            depth[pairs[ch]] = max(0, depth[pairs[ch]] - 1)
+        if ch == "," and not any(depth.values()):
+            chunks.append(cur); cur = ""
+        else:
+            cur += ch
+    chunks.append(cur)
+    names = set()
+    for chunk in chunks:
+        m = re.match(r"\s*(?:[*&]+\s*(?:const\s+|volatile\s+|restrict\s+)?)*"
+                     r"\(?\s*(?:[*&]+\s*)?([A-Za-z_]\w*)", chunk)
+        if not m or m.group(1) in _NOT_TYPES:
+            return set()
+        tail = chunk[m.end():].lstrip()
+        # After the name only an initializer/array/function tail may
+        # follow; `a * b + c;` is an expression, not a declaration.
+        if tail and tail[0] not in "=({[:)":
+            return set()
+        names.add(m.group(1))
+    return names
 
 def declared_names(code):
-    clean = re.sub(r'"(?:\\.|[^"\\])*"', '""', code)
-    clean = re.sub(r"//[^\n]*", "", clean)
-    return set(_DECL_RE.findall(clean))
+    clean = _clean_code(code)
+    # Only top-level declarations persist in the kernel session;
+    # declarations inside blocks/functions/classes are already scoped.
+    brace_depth, depth = [], 0
+    for ch in clean:
+        brace_depth.append(depth)
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth = max(0, depth - 1)
+    names = set()
+    for m in _DECL_RE.finditer(clean):
+        if brace_depth[m.start()] or m.group(1).split("::")[0] in _NOT_TYPES:
+            continue
+        names |= _declarator_names(_statement_text(clean, m.end()))
+    return names
 
 def _has_top_level_defs(code):
     # The injected cin helper lambda is not a user definition.
@@ -84,6 +171,29 @@ def _has_top_level_defs(code):
                 or re.search(r"(?m)^[ \t]*[\w:<>,&* ]+?\b(?!if\b|for\b|while\b|switch\b|catch\b|constexpr\b|else\b|return\b)"
                              r"[A-Za-z_]\w*\s*\([^;{}]*\)\s*\{", code))
 
+def _split_statements(line):
+    """Split one line into top-level statements, so a mixed line like
+    `using namespace std; int x;` can hoist/strip only the right part.
+    Semicolons inside (), [] or {} (for-headers, lambdas, the cin
+    helper struct) do not split."""
+    if line.lstrip().startswith("#"):
+        return [line]
+    clean = _clean_code(line)
+    parts, depth, start = [], {"(": 0, "[": 0, "{": 0}, 0
+    pairs = {")": "(", "]": "[", "}": "{"}
+    for i, ch in enumerate(clean):
+        if ch in depth:
+            depth[ch] += 1
+        elif ch in pairs:
+            depth[pairs[ch]] = max(0, depth[pairs[ch]] - 1)
+        elif ch == ";" and not any(depth.values()):
+            parts.append(line[start:i + 1]); start = i + 1
+    if line[start:].strip():
+        parts.append(line[start:])
+    return parts or [line]
+
+_HOIST_RE = re.compile(r"\s*(#|using\s+(namespace\s+)?[\w:]+;|typedef\b)")
+
 def auto_scope(code):
     """Re-running a cell must never die with 'redefinition': if the cell
     re-declares a variable from an earlier run, run it inside a block
@@ -97,10 +207,8 @@ def auto_scope(code):
         return code
     hoisted, body = [], []
     for line in code.splitlines():
-        if re.match(r"\s*(#|using\s+(namespace\s+)?[\w:]+;|typedef\b)", line):
-            hoisted.append(line)
-        else:
-            body.append(line)
+        for stmt in _split_statements(line):
+            (hoisted if _HOIST_RE.match(stmt) else body).append(stmt)
     return "\n".join(hoisted + ["{"] + body + ["}"])
 
 def prelude_for_cell(prelude):
@@ -108,9 +216,10 @@ def prelude_for_cell(prelude):
     # defines may repeat in later cells, never its variable declarations.
     keep = []
     for line in prelude.splitlines():
-        if declared_names(line) and not re.match(r"\s*(#|using\b)", line):
-            continue
-        keep.append(line)
+        for stmt in _split_statements(line):
+            if declared_names(stmt) and not _HOIST_RE.match(stmt):
+                continue
+            keep.append(stmt)
     return "\n".join(keep).strip()
 
 def clean_prompt(raw):
