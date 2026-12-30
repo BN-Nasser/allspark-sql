@@ -205,6 +205,31 @@ def main():
              'Eigen::Matrix2d m; m << 1, 2, 3, 4;\n'
              'std::cout << "EIGEN_OK " << m.determinant() << std::endl;',
              expect="EIGEN_OK -2", timeout=600)
+
+    # Full C++ library coverage: every shipped header exercised in a cell.
+    cpp_libs = [
+        ("spdlog", '#define SPDLOG_HEADER_ONLY\n#include <spdlog/spdlog.h>\n#include <iostream>\nspdlog::set_pattern("%v"); spdlog::info("CPP_STAGE spdlog {}", 7);', "CPP_STAGE spdlog 7"),
+        ("cxxopts", '#include <cxxopts.hpp>\n#include <iostream>\ncxxopts::Options o("t"); o.add_options()("n", "num", cxxopts::value<int>()->default_value("7")); const char* argv[] = {"t"}; auto r = o.parse(1, argv); std::cout << "CPP_STAGE cxxopts " << r["n"].as<int>() << std::endl;', "CPP_STAGE cxxopts 7"),
+        ("xtensor", '#include <xtensor/xarray.hpp>\n#include <xtensor/xio.hpp>\n#include <iostream>\nxt::xarray<double> a = {1.0, 2.0, 3.0}; std::cout << "CPP_STAGE xtensor " << xt::sum(a)() << std::endl;', "CPP_STAGE xtensor 6"),
+        ("doctest", '#define DOCTEST_CONFIG_IMPLEMENT\n#include <doctest/doctest.h>\n#include <iostream>\nstd::cout << "CPP_STAGE doctest " << DOCTEST_VERSION_MAJOR << std::endl;', "CPP_STAGE doctest 2"),
+        ("gtest", '#include <gtest/gtest.h>\n#include <iostream>\nstd::cout << "CPP_STAGE gtest ok" << std::endl;', "CPP_STAGE gtest ok"),
+        ("catch2", '#include <catch2/catch_test_macros.hpp>\n#include <iostream>\nstd::cout << "CPP_STAGE catch2 ok" << std::endl;', "CPP_STAGE catch2 ok"),
+        ("stl", '#include <algorithm>\n#include <map>\n#include <string>\n#include <vector>\n#include <iostream>\nstd::map<std::string,int> m{{"a",1},{"b",2}}; std::vector<int> v{3,1,2}; std::sort(v.begin(), v.end()); std::cout << "CPP_STAGE stl " << m["b"] << v[0] << std::endl;', "CPP_STAGE stl 21"),
+    ]
+    for name, code, expect in cpp_libs:
+        print(f"== xcpp23 stage: {name} ==", flush=True)
+        run_cell("xcpp23", code, expect=expect, timeout=600)
+    print("== xcpp20 stage ==", flush=True)
+    run_cell("xcpp20", '#include <iostream>\n#include <concepts>\ntemplate<std::integral T> T twice(T v){return v*2;}\nstd::cout << "CPP20_OK " << twice(21) << std::endl;', expect="CPP20_OK 42", timeout=600)
+    print("== R kernel ==", flush=True)
+    run_cell("ir", 'cat("R_OK", sum(1:4), "\n")', expect="R_OK 10", timeout=300)
+    print("== Python extra libraries ==", flush=True)
+    run_cell("python3",
+             "import scipy, statsmodels, sqlalchemy, openpyxl, xlrd, tqdm, joblib, bokeh, altair, ipywidgets, pyarrow, psycopg2, debugpy\n"
+             "from scipy import stats\n"
+             "assert abs(float(stats.norm.cdf(0)) - 0.5) < 1e-9\n"
+             "print('PY_EXTRA_OK')",
+             expect="PY_EXTRA_OK", timeout=300)
     print("ALL KERNEL TESTS PASS")
     return 0
 
