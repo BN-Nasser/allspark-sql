@@ -139,3 +139,7 @@ against MySQL 8. If anything fails, nothing is published.
 ## License
 
 MIT. Built on the Jupyter docker-stacks base with Apache Spark 3.4.0.
+
+## Community
+
+Questions, problems or ideas: [GitHub Discussions](https://github.com/BN-Nasser/datalab-image/discussions)
