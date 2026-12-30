@@ -22,7 +22,7 @@ RUN mamba create -y -n cling --override-channels -c conda-forge \
       'cppinterop>=2.0' pugixml cpp-argparse 'llvm-openmp=23' \
       curl libcurl libcurl-static \
       boost eigen fmt spdlog \
-      xtensor xsimd cxxopts doctest gtest catch2 gdb \
+      cxxopts doctest gtest catch2 gdb \
  && git clone --depth=1 https://github.com/compiler-research/xeus-cpp.git /tmp/xeus-cpp \
  && export PATH=/opt/conda/envs/cling/bin:$PATH \
  && cmake -S /tmp/xeus-cpp -B /tmp/xeus-cpp/build \
@@ -59,7 +59,7 @@ RUN mamba install -y -c conda-forge \
 # downgrade Python or Spark. The kernelspecs are then registered into
 # the base prefix so JupyterLab lists C++20/C++23 next to Python/SQL/R.
 # Curated for learning C++ and small projects: std fluency first,
-# friendly essentials (fmt, nlohmann/json, Boost, Eigen/xtensor for
+# friendly essentials (fmt, nlohmann/json, Boost, Eigen for
 # later data work, gtest/catch2/doctest for testing habits).
 # Header-heavy libraries are cheap; heavyweight stacks (OpenCV, Qt,
 # Armadillo) are deliberately left out and can be added on demand.
