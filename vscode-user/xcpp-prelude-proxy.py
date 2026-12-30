@@ -33,6 +33,8 @@ def maybe_prepend(frames, key, prelude_path):
             frames[i + 5] = json.dumps(content).encode()
             frames[i + 1] = sign(key, frames[i + 2:i + 6])
             return frames
+        if "#include <Eigen/" in code and "EIGEN_DONT_VECTORIZE" not in code:
+            code = "#define EIGEN_DONT_VECTORIZE\n" + code
         code = handle_cin(code, frames, header)
         content["code"] = code
         prelude = SESSION_PRELUDE
