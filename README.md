@@ -15,6 +15,8 @@ paste into your editor, nothing running at boot.
 docker pull bnnasser/datalab:latest
 ```
 
+![DataLab overview](docs/images/overview.png)
+
 ## Kernels
 
 | Kernel | What you get |
@@ -39,6 +41,8 @@ cin >> age;
 cout << name << " is " << age << endl;
 ```
 
+![C++23 cin input boxes](docs/images/cpp23-cin.png)
+
 A `%go` first cell saves your includes once per notebook and prepends them
 to every later cell:
 
@@ -61,6 +65,8 @@ Point the kernel at a folder of dumps and a plain cell loads them:
 USE sakila;
 ```
 
+![SQL kernel result grid](docs/images/sql-kernel.png)
+
 The loader handles the hard parts of real dumps: multi-row INSERTs,
 `DELIMITER` trigger blocks, DEFINER clauses, BOM/CRLF, `.sql`, `.sql.gz`
 and `.sql.zip` files, with progress and precise error locations.
@@ -72,6 +78,8 @@ statsmodels, sympy, networkx, XGBoost, LightGBM, polars, pyarrow,
 openpyxl, SQLAlchemy, DuckDB, bokeh, altair, ipywidgets, tqdm, joblib,
 debugpy — imported and run for real in the publish tests, not just
 installed.
+
+![Python data science](docs/images/python-kernel.png)
 
 ## Editor integration (VS Code / Antigravity)
 
