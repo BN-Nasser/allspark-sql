@@ -99,7 +99,7 @@ def handle_cin(code, frames, header):
     values = []
     identity = frames[:frames.index(DELIM)]
     for n in range(count):
-        prompt = prompts[n] if n < len(prompts) else ""
+        prompt = prompts[n].encode().decode("unicode_escape").rstrip("\n") if n < len(prompts) else ""
         req_header = {
             "msg_id": uuid.uuid4().hex, "username": "kernel",
             "session": header.get("session", ""), "msg_type": "input_request",
