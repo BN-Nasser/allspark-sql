@@ -200,8 +200,8 @@ def main():
              'int x; int y; cout << "please enter your age :\\n"; cin >> x >> y; cout << "CHAIN " << x + y << endl;',
              expect="CHAIN 52", session=session)
     print("== xcpp23 stage: eigen ==", flush=True)
-    run_cell("xcpp23",
-             '#define EIGEN_DONT_VECTORIZE\n#include <Eigen/Dense>\n#include <iostream>\n'
+    run_cell("datalab-xcpp23",
+             '#include <Eigen/Dense>\n#include <iostream>\n'
              'Eigen::Matrix2d m; m << 1, 2, 3, 4;\n'
              'std::cout << "EIGEN_OK " << m.determinant() << std::endl;',
              expect="EIGEN_OK -2", timeout=600)
