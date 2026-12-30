@@ -69,7 +69,9 @@ def run_cell(kernel_name, code, expect, timeout=180):
             try:
                 stdin_msg = client.get_stdin_msg(timeout=0)
                 if stdin_msg["msg_type"] == "input_request":
-                    client.input("Mohamed")
+                    prompt = stdin_msg["content"].get("prompt", "")
+                    assert "\\n" not in prompt, f"literal escape in prompt: {prompt!r}"
+                    client.input("26" if "age" in prompt else "5000" if "salary" in prompt else "Mohamed")
             except Exception:
                 pass
             try:
@@ -162,8 +164,17 @@ def main():
         run_cell("xcpp23", code, expect=expect)
     print("== xcpp23 stage: cin ==", flush=True)
     run_cell("datalab-xcpp23",
-             '#include <iostream>\n#include <string>\nstd::string name;\nstd::cin >> name;\nstd::cout << "CIN_OK " << name << std::endl;',
-             expect="CIN_OK Mohamed")
+             '%go\n#include <iostream>\n#include <string>\nusing namespace std;',
+             expect="[go] saved")
+    run_cell("datalab-xcpp23",
+             'string name ;\nint age ;\nfloat salary;\n'
+             'cout<< "please enter your name : \\n";\ncin>> name  ;\n'
+             'cout<<"please enter your age :\\n";\ncin>> age ;\n'
+             'cout<<"please enter your salary : \\n";\ncin >> salary ;\n'
+             'cout<< "your name is :" << name << endl ;\n'
+             'cout << "your age is :"<< age << endl ;\n'
+             'cout << "your sallary is :" << salary << endl ;',
+             expect="your sallary is :5000")
     print("ALL KERNEL TESTS PASS")
     return 0
 
