@@ -11,6 +11,7 @@ STDIN_KEY = ""
 STDIN_REPLIES = queue.Queue()
 STDIN_IDENTITY = None  # learned from the first input_reply
 DECLARED = set()  # variable names already declared in this kernel session
+OLD_REQ_IDS = set()  # input_request ids already answered (stale replies)
 
 def sign(key, parts):
     if not key:
@@ -214,12 +215,25 @@ def handle_cin(code, frames, header):
             time.sleep(0.1)
         if not sent:
             return '#include <cstdio>\nstd::printf("[cin] cancelled\\n");'
-        while True:
-            parent_id, reply = STDIN_REPLIES.get()
-            # Discard duplicate/stale replies to earlier requests.
-            if parent_id and parent_id != req_header["msg_id"]:
+        print(f"[datalab-proxy] cin prompt {n + 1}/{count}: {prompt!r}", file=sys.stderr, flush=True)
+        reply = None
+        wait_deadline = time.time() + 120
+        while time.time() < wait_deadline:
+            try:
+                parent_id, value = STDIN_REPLIES.get(timeout=max(0, wait_deadline - time.time()))
+            except queue.Empty:
+                break
+            # Discard only replies known to belong to earlier requests;
+            # some clients parent replies to a different message id.
+            if parent_id in OLD_REQ_IDS:
+                print(f"[datalab-proxy] discarding stale reply parent={parent_id}", file=sys.stderr, flush=True)
                 continue
+            reply = value
             break
+        OLD_REQ_IDS.add(req_header["msg_id"])
+        print(f"[datalab-proxy] cin reply {n + 1}/{count}: {reply!r}", file=sys.stderr, flush=True)
+        if reply is None:
+            return '#include <cstdio>\nstd::printf("[cin] cancelled\\n");'
         # Grace-drain duplicates of this request (no-parent clients).
         deadline = time.time() + 0.25
         while time.time() < deadline:

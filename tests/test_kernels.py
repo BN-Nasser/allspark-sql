@@ -69,6 +69,7 @@ def run_cell(kernel_name, code, expect, timeout=180, session=None, keep=False):
         client.start_channels()
     try:
         client.wait_for_ready(timeout=timeout)
+        print(f"CELL_START {kernel_name}: {code[:100]!r} expect={expect[:60]!r}", flush=True)
         msg_id = client.execute(code, allow_stdin=True)
         deadline = time.time() + timeout
         output = []
@@ -83,11 +84,12 @@ def run_cell(kernel_name, code, expect, timeout=180, session=None, keep=False):
                     global CANCEL_NEXT
                     if CANCEL_NEXT:
                         CANCEL_NEXT = False
-                        client.input("")
+                        print("INPUT_REPLY '' (cancel)", flush=True); client.input("")
                     elif ANSWERS:
-                        client.input(ANSWERS.pop(0))
+                        ans = ANSWERS.pop(0); print(f"INPUT_REPLY {ans!r}", flush=True); client.input(ans)
                     else:
-                        client.input("50" if "age" in prompt else "5000" if "salary" in prompt else "mohamed nasser")
+                        ans = "50" if "age" in prompt else "5000" if "salary" in prompt else "mohamed nasser"
+                        print(f"INPUT_REPLY {ans!r}", flush=True); client.input(ans)
             except queue.Empty:
                 pass
             try:
