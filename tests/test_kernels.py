@@ -53,14 +53,17 @@ def check_kernelspecs():
     print("  python3 + xsql + xcpp23 present")
 
 
-def run_cell(kernel_name, code, expect, timeout=180):
+def run_cell(kernel_name, code, expect, timeout=180, session=None, keep=False):
     """Execute one cell on a real kernel; assert `expect` in its output."""
     from jupyter_client import KernelManager
 
-    km = KernelManager(kernel_name=kernel_name)
-    km.start_kernel()
-    client = km.client()
-    client.start_channels()
+    if session:
+        km, client = session
+    else:
+        km = KernelManager(kernel_name=kernel_name)
+        km.start_kernel()
+        client = km.client()
+        client.start_channels()
     try:
         client.wait_for_ready(timeout=timeout)
         msg_id = client.execute(code, allow_stdin=True)
@@ -99,8 +102,11 @@ def run_cell(kernel_name, code, expect, timeout=180):
             raise SystemExit(
                 f"FAIL: {kernel_name} output lacks {expect!r}")
     finally:
-        client.stop_channels()
-        km.shutdown_kernel(now=True)
+        if not keep:
+            client.stop_channels()
+            km.shutdown_kernel(now=True)
+    if keep:
+        return km, client
 
 
 def check_formatters():
@@ -163,9 +169,9 @@ def main():
         print(f"== xcpp23 stage: {name} ==", flush=True)
         run_cell("xcpp23", code, expect=expect)
     print("== xcpp23 stage: cin ==", flush=True)
-    run_cell("datalab-xcpp23",
+    session = run_cell("datalab-xcpp23",
              '%go\n#include <iostream>\n#include <string>\nusing namespace std;',
-             expect="[go] saved")
+             expect="[go] saved", keep=True)
     run_cell("datalab-xcpp23",
              'string name ;\nint age ;\nfloat salary;\n'
              'cout<< "please enter your name : \\n";\ncin>> name  ;\n'
@@ -174,7 +180,7 @@ def main():
              'cout<< "your name is :" << name << endl ;\n'
              'cout << "your age is :"<< age << endl ;\n'
              'cout << "your sallary is :" << salary << endl ;',
-             expect="your sallary is :5000")
+             expect="your sallary is :5000", session=session)
     print("ALL KERNEL TESTS PASS")
     return 0
 
