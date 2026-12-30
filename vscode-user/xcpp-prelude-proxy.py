@@ -73,7 +73,7 @@ def _has_top_level_defs(code):
     # The injected cin helper lambda is not a user definition.
     lines, skip = [], False
     for l in code.splitlines():
-        if "__datalab_input_" in l and "= [" in l:
+        if "__datalab_input_" in l or "__DatalabInput_" in l:
             skip = True
         if not skip:
             lines.append(l)
@@ -258,6 +258,9 @@ def handle_cin(code, frames, header):
         esc = text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
         return 'std::string("' + esc + '")'
 
+    helper_name = '__datalab_input_' + uuid.uuid4().hex[:8]
+    type_name = '__DatalabInput_' + helper_name.rsplit('_', 1)[1]
+
     def repl(m):
         if m.group(3):
             targets = [m.group(3).strip()]
@@ -265,41 +268,29 @@ def handle_cin(code, frames, header):
             targets = [t.strip() for t in m.group(2).split(">>") if t.strip()]
         out = []
         for target in targets:
-            ans = answers[used[0]] if used[0] < len(answers) else ""
             used[0] += 1
-            out.append(f"{helper_name}({target}, {cpp_str(ans)});")
+            out.append(f"{helper_name}({target});")
         return m.group(1) + " ".join(out)
 
-    helper_name = '__datalab_input_' + uuid.uuid4().hex[:8]
     rewritten = stmt_re.sub(repl, code)
     if used[0] * loop_n != count or re.search(r"\bcin\s*>>|\bgetline\s*\(\s*(?:std::)?cin\s*,", rewritten):
-        # Complex context (loop/condition): fall back to the joined stream.
         joined = " ".join(answers).replace("\\", "\\\\").replace('"', '\\"')
         return ('#include <sstream>\n#include <iostream>\n'
                 'std::cin.rdbuf((new std::istringstream("' + joined + '"))->rdbuf());\n' + code)
-    if loop_n > 1:
-        embedded = ", ".join(cpp_str(a) for a in answers)
-        helper = (
-            '#include <sstream>\n#include <string>\n#include <type_traits>\n#include <vector>\n'
-            'auto ' + helper_name + ' = [__answers = std::vector<std::string>{' + embedded + '}, __i = 0](auto& __target, const std::string&) mutable {\n'
-            '  const std::string __answer = __answers[__i++ % __answers.size()];\n'
-            '  if constexpr (std::is_same_v<std::decay_t<decltype(__target)>, std::string>) { __target = __answer; }\n'
-            '  else { std::istringstream __ss(__answer); __ss >> __target; }\n'
-            '};\n')
-        return helper + rewritten
-    helper = (
-        '#include <sstream>\n#include <string>\n#include <type_traits>\n'
-        'auto ' + helper_name + ' = [](auto& __target, const std::string& __answer) {\n'
-        '  if constexpr (std::is_same_v<std::decay_t<decltype(__target)>, std::string>) {\n'
-        '    __target = __answer;\n'
-        '  } else if constexpr (std::is_same_v<std::decay_t<decltype(__target)>, bool>) {\n'
-        '    __target = (__answer == "true" || __answer == "1" || __answer == "yes");\n'
-        '  } else {\n'
-        '    std::istringstream __ss(__answer);\n'
-        '    __ss >> __target;\n'
-        '  }\n'
-        '};\n')
-    return helper + rewritten
+    # Functor struct (not generic lambda, which hangs clang-repl, and
+    # not if-constexpr outside a template, whose discarded branch is
+    # still type-checked). Single typedef line so auto_scope hoists it
+    # out of the re-run block scope; unique name avoids redefinition.
+    embedded = ", ".join(cpp_str(a) for a in answers)
+    header = (
+        '#include <sstream>\n#include <string>\n#include <vector>\n'
+        'typedef struct ' + type_name + ' { mutable std::vector<std::string> __answers; mutable int __i; '
+        'void operator()(std::string& __t) const { __t = __answers[__i++ % (int)__answers.size()]; } '
+        'void operator()(bool& __t) const { const std::string __a = __answers[__i++ % (int)__answers.size()]; __t = (__a == "true" || __a == "1" || __a == "yes"); } '
+        'template <typename __T> void operator()(__T& __t) const { std::istringstream __ss(__answers[__i++ % (int)__answers.size()]); __ss >> __t; } '
+        '} ' + type_name + ';\n'
+        + type_name + ' ' + helper_name + '{{' + embedded + '}, 0};\n')
+    return header + rewritten
 
 
 def pump(src, dst, key=None, prelude_path=None, stdin_front=False, control_front=False):
