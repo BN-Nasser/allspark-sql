@@ -21,4 +21,6 @@ jobs:
         run: |
           set -e
           docker buildx imagetools create -t bnnasser/mysql-workbench:1.1.2 bnnasser/mysql-workbench:v1.1.2
-          for n in 1 2 3 4 5; do docker buildx imagetools create -t bnnasser/mysql-workbench:0.$n.0 bnnasser/mysql-workbench:v$n; done
+          for n in 1 2 3 5; do docker buildx imagetools create -t bnnasser/mysql-workbench:0.$n.0 bnnasser/mysql-workbench:v$n; done
+          
+          docker buildx imagetools create -t bnnasser/mysql-workbench:0.4.0 bnnasser/mysql-workbench:v4-candidate
