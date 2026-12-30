@@ -94,7 +94,8 @@ def handle_cin(code, frames, header):
     then feed the answers to std::cin through an istringstream."""
     if STDIN_FRONT is None or not re.search(r"\bcin\s*>>", code):
         return code
-    prompts = re.findall(r'cout\s*<<\s*"([^"]*)"', code)
+    last_cin = max(m.start() for m in re.finditer(r"\bcin\s*>>", code))
+    prompts = [m.group(1) for m in re.finditer(r'cout\s*<<\s*"([^"]*)"', code) if m.start() < last_cin]
     count = sum(stmt.count(">>") for stmt in code.split(";") if re.search(r"\bcin\s*>>", stmt))
     values = []
     identity = frames[:frames.index(DELIM)]
