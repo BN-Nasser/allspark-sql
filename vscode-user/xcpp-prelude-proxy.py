@@ -35,6 +35,8 @@ def maybe_prepend(frames, key, prelude_path):
             return frames
         if "#include <Eigen/" in code and "EIGEN_DONT_VECTORIZE" not in code:
             code = "#define EIGEN_DONT_VECTORIZE\n" + code
+        if "#include <spdlog/" in code and "FMT_CONSTEVAL" not in code:
+            code = "#define FMT_CONSTEVAL\n#define SPDLOG_HEADER_ONLY\n" + code
         code = handle_cin(code, frames, header)
         content["code"] = code
         prelude = SESSION_PRELUDE
