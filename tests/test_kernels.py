@@ -84,7 +84,7 @@ def run_cell(kernel_name, code, expect, timeout=180, session=None, keep=False):
                         CANCEL_NEXT = False
                         client.input("")
                     else:
-                        client.input("26" if "age" in prompt else "5000" if "salary" in prompt else "Mohamed")
+                        client.input("50" if "age" in prompt else "5000" if "salary" in prompt else "mohamed nasser")
             except Exception:
                 pass
             try:
@@ -199,7 +199,7 @@ def main():
              'cout<< "your name is :" << name << endl ;\n'
              'cout << "your age is :"<< age << endl ;\n'
              'cout << "your sallary is :" << salary << endl ;',
-             expect="your sallary is :5000", session=session, keep=True)
+             expect="your name is :mohamed nasser\nyour age is :50\nyour sallary is :5000", session=session, keep=True)
     # Same cell re-run twice more: no redefinition, cin prompts clean.
     for _ in range(2):
         run_cell("datalab-xcpp23",
@@ -210,10 +210,10 @@ def main():
                  'cout<< "your name is :" << name << endl ;\n'
                  'cout << "your age is :"<< age << endl ;\n'
                  'cout << "your sallary is :" << salary << endl ;',
-                 expect="your sallary is :5000", session=session, keep=True)
+                 expect="your name is :mohamed nasser\nyour age is :50\nyour sallary is :5000", session=session, keep=True)
     run_cell("datalab-xcpp23",
              'int x; int y; cout << "please enter your age :\\n"; cin >> x >> y; cout << "CHAIN " << x + y << endl;',
-             expect="CHAIN 52", session=session)
+             expect="CHAIN 100", session=session)
     print("== xcpp23 stage: eigen ==", flush=True)
     run_cell("datalab-xcpp23",
              '#include <Eigen/Dense>\n#include <iostream>\n'

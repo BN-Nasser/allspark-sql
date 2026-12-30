@@ -176,9 +176,46 @@ def handle_cin(code, frames, header):
         if reply == "":
             return '#include <cstdio>\nstd::printf("[cin] cancelled\\n");'
         values.append(reply)
-    joined = " ".join(values).replace("\\", "\\\\").replace('"', '\\"')
-    return ('#pragma clang diagnostic push\n#pragma clang diagnostic ignored "-Winline-namespace-reopened-noninline"\n#include <sstream>\n#include <iostream>\n#pragma clang diagnostic pop\n'
-            'std::cin.rdbuf((new std::istringstream("' + joined + '"))->rdbuf());\n' + code)
+    # Each input box owns its whole answer: joining answers into one
+    # stream let a multi-word name ("mohamed nasser") leak into the
+    # next extraction and break numeric parsing (age became 0).
+    # Rewrite standalone cin statements so every target receives its
+    # own answer: strings get it verbatim, other types parse it alone.
+    answers = [v.strip() for v in values]
+    stmt_re = re.compile(r"(?m)(^|[;{}][ \t]*)(?:std::)?cin\s*((?:>>\s*[^;>\n]+)+);")
+    used = [0]
+
+    def cpp_str(text):
+        esc = text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+        return 'std::string("' + esc + '")'
+
+    def repl(m):
+        targets = [t.strip() for t in m.group(2).split(">>") if t.strip()]
+        out = []
+        for target in targets:
+            ans = answers[used[0]] if used[0] < len(answers) else ""
+            used[0] += 1
+            out.append(f"{helper_name}({target}, {cpp_str(ans)});")
+        return m.group(1) + " ".join(out)
+
+    helper_name = '__datalab_input_' + uuid.uuid4().hex[:8]
+    rewritten = stmt_re.sub(repl, code)
+    if used[0] != count or re.search(r"\bcin\s*>>", rewritten):
+        # Complex context (loop/condition): fall back to the joined stream.
+        joined = " ".join(answers).replace("\\", "\\\\").replace('"', '\\"')
+        return ('#include <sstream>\n#include <iostream>\n'
+                'std::cin.rdbuf((new std::istringstream("' + joined + '"))->rdbuf());\n' + code)
+    helper = (
+        '#include <sstream>\n#include <string>\n#include <type_traits>\n'
+        'auto ' + helper_name + ' = [](auto& __target, const std::string& __answer) {\n'
+        '  if constexpr (std::is_same_v<std::decay_t<decltype(__target)>, std::string>) {\n'
+        '    __target = __answer;\n'
+        '  } else {\n'
+        '    std::istringstream __ss(__answer);\n'
+        '    __ss >> __target;\n'
+        '  }\n'
+        '};\n')
+    return helper + rewritten
 
 
 def pump(src, dst, key=None, prelude_path=None, stdin_front=False, control_front=False):
