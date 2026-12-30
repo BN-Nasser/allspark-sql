@@ -114,7 +114,7 @@ def handle_cin(code, frames, header):
                 pass
         values.append(STDIN_REPLIES.get())
     joined = " ".join(values).replace("\\", "\\\\").replace('"', '\\"')
-    return ('#include <sstream>\n#include <iostream>\n'
+    return ('#pragma clang diagnostic push\n#pragma clang diagnostic ignored "-Winline-namespace-reopened-noninline"\n#include <sstream>\n#include <iostream>\n#pragma clang diagnostic pop\n'
             'std::cin.rdbuf((new std::istringstream("' + joined + '"))->rdbuf());\n' + code)
 
 
