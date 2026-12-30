@@ -9,6 +9,7 @@ SESSION_PRELUDE = ""  # per-notebook: lives only in this kernel session
 STDIN_FRONT = None
 STDIN_KEY = ""
 STDIN_REPLIES = queue.Queue()
+STDIN_IDENTITY = None  # learned from the first input_reply
 DECLARED = set()  # variable names already declared in this kernel session
 
 def sign(key, parts):
@@ -188,16 +189,44 @@ def handle_cin(code, frames, header):
         }
         parts = [json.dumps(req_header).encode(), json.dumps(header).encode(),
                  b"{}", json.dumps({"prompt": prompt, "password": False}).encode()]
-        # Send exactly once, to the executing client's identity.
-        # Sending to several candidate identities made clients reply
-        # once per copy; the extra replies queued up and answered
-        # later prompts with stale values (run #50 timeout).
-        cand = identity if identity else [header.get("session", "").encode()]
-        try:
-            STDIN_FRONT.send_multipart(cand + [DELIM, sign(STDIN_KEY, parts)] + parts)
-        except Exception:
-            pass
-        reply = STDIN_REPLIES.get()
+        # Route to the client's stdin peer. Its identity differs by
+        # client: jupyter_client uses the session id on every channel,
+        # VS Code may use the shell identity. The stdin ROUTER is
+        # MANDATORY, so an unroutable identity raises instead of
+        # silently dropping the request (run #51 timeout); fall back
+        # to the next candidate. Once a reply arrives we learn the
+        # real stdin identity and use only it afterwards.
+        candidates = []
+        for cand in (STDIN_IDENTITY, identity, [header.get("session", "").encode()]):
+            if cand and cand not in candidates:
+                candidates.append(cand)
+        sent = False
+        for _ in range(50):
+            for cand in candidates:
+                try:
+                    STDIN_FRONT.send_multipart(cand + [DELIM, sign(STDIN_KEY, parts)] + parts)
+                    sent = True
+                    break
+                except Exception:
+                    continue
+            if sent:
+                break
+            time.sleep(0.1)
+        if not sent:
+            return '#include <cstdio>\nstd::printf("[cin] cancelled\\n");'
+        while True:
+            parent_id, reply = STDIN_REPLIES.get()
+            # Discard duplicate/stale replies to earlier requests.
+            if parent_id and parent_id != req_header["msg_id"]:
+                continue
+            break
+        # Grace-drain duplicates of this request (no-parent clients).
+        deadline = time.time() + 0.25
+        while time.time() < deadline:
+            try:
+                STDIN_REPLIES.get(timeout=max(0, deadline - time.time()))
+            except queue.Empty:
+                break
         if reply == "":
             return '#include <cstdio>\nstd::printf("[cin] cancelled\\n");'
         values.append(reply)
@@ -266,14 +295,17 @@ def pump(src, dst, key=None, prelude_path=None, stdin_front=False, control_front
             try:
                 i = frames.index(DELIM)
                 if json.loads(frames[i + 2]).get("msg_type") in ("interrupt_request", "shutdown_request"):
-                    STDIN_REPLIES.put("")
+                    STDIN_REPLIES.put(("", ""))
             except Exception:
                 pass
         if stdin_front:
             try:
                 i = frames.index(DELIM)
                 if json.loads(frames[i + 2]).get("msg_type") == "input_reply":
-                    STDIN_REPLIES.put(json.loads(frames[i + 5]).get("value", ""))
+                    globals()["STDIN_IDENTITY"] = frames[:i]
+                    parent = json.loads(frames[i + 3]) if frames[i + 3] else {}
+                    STDIN_REPLIES.put((parent.get("msg_id", ""),
+                                       json.loads(frames[i + 5]).get("value", "")))
                     continue
             except Exception:
                 pass
@@ -314,6 +346,8 @@ def main():
                             ("stdin", zmq.ROUTER), ("iopub", zmq.PUB),
                             ("hb", zmq.REP)]:
         s = ctx.socket(sock_type)
+        if name == "stdin":
+            s.setsockopt(zmq.ROUTER_MANDATORY, 1)
         s.bind(f"tcp://{ip}:{conn[name + '_port']}")
         front[name] = s
     globals()["STDIN_FRONT"] = front["stdin"]

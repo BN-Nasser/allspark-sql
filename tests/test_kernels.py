@@ -15,7 +15,7 @@ Checks, in order:
 
 Exits nonzero on the first failure, naming what failed.
 """
-import importlib, time
+import importlib, queue, time
 import sys
 
 DS_LIBRARIES = [
@@ -88,11 +88,11 @@ def run_cell(kernel_name, code, expect, timeout=180, session=None, keep=False):
                         client.input(ANSWERS.pop(0))
                     else:
                         client.input("50" if "age" in prompt else "5000" if "salary" in prompt else "mohamed nasser")
-            except Exception:
+            except queue.Empty:
                 pass
             try:
                 msg = client.get_iopub_msg(timeout=1)
-            except Exception:
+            except queue.Empty:
                 continue
             if msg["parent_header"].get("msg_id") != msg_id:
                 continue
