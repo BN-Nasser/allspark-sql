@@ -216,7 +216,7 @@ def main():
                  expect="your name is :mohamed nasser\nyour age is :50\nyour sallary is :5000", session=session, keep=True)
     run_cell("datalab-xcpp23",
              'int x; int y; cout << "please enter your age :\\n"; cin >> x >> y; cout << "CHAIN " << x + y << endl;',
-             expect="CHAIN 100", session=session)
+             expect="CHAIN 100", session=session, keep=True)
     # Exhaustive cin matrix (same session: prior definitions exist).
     def cin_case(answers, code, expect):
         ANSWERS.extend(answers)

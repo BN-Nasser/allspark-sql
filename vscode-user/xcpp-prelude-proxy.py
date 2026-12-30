@@ -172,6 +172,12 @@ def handle_cin(code, frames, header):
     loop_n = int(loop.group(1)) if loop and count == 1 else 1
     count *= loop_n
     values = []
+    # Drop any stale replies from an earlier cancelled cell.
+    while True:
+        try:
+            STDIN_REPLIES.get_nowait()
+        except queue.Empty:
+            break
     identity = frames[:frames.index(DELIM)]
     for n in range(count):
         prompt = clean_prompt(prompts[min(n, len(prompts)-1)]) if prompts else ""
@@ -182,11 +188,15 @@ def handle_cin(code, frames, header):
         }
         parts = [json.dumps(req_header).encode(), json.dumps(header).encode(),
                  b"{}", json.dumps({"prompt": prompt, "password": False}).encode()]
-        for cand in [identity, [header.get("session", "").encode()], [b""]]:
-            try:
-                STDIN_FRONT.send_multipart(cand + [DELIM, sign(STDIN_KEY, parts)] + parts)
-            except Exception:
-                pass
+        # Send exactly once, to the executing client's identity.
+        # Sending to several candidate identities made clients reply
+        # once per copy; the extra replies queued up and answered
+        # later prompts with stale values (run #50 timeout).
+        cand = identity if identity else [header.get("session", "").encode()]
+        try:
+            STDIN_FRONT.send_multipart(cand + [DELIM, sign(STDIN_KEY, parts)] + parts)
+        except Exception:
+            pass
         reply = STDIN_REPLIES.get()
         if reply == "":
             return '#include <cstdio>\nstd::printf("[cin] cancelled\\n");'
