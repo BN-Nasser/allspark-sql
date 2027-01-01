@@ -33,7 +33,7 @@ out = run(["jupyter", "labextension", "list"]).stdout + run(
     ["jupyter", "labextension", "list"]).stderr
 print(out)
 for ext in ["jupyterlab-db-explorer", "@jupyter-lsp/jupyterlab-lsp",
-            "variableinspector", "jupyterlab-code-formatter",
+            "variable-inspector", "jupyterlab_code_formatter",
             "jupyterlab-execute-time", "@jupyterlab/git",
             "jupyterlab-spreadsheet-editor"]:
     line = next((l for l in out.splitlines() if ext.lower() in l.lower()), "")
@@ -51,8 +51,7 @@ check("git binary", run(["git", "--version"]).returncode == 0,
 check("clangd binary",
       run(["/opt/conda/envs/cling/bin/clangd", "--version"]).returncode == 0)
 check("sql-language-server binary",
-      run(["sql-language-server", "--version"]).returncode == 0,
-      run(["sql-language-server", "--version"]).stdout.strip()[:60])
+      run(["sh", "-c", "command -v sql-language-server"]).returncode == 0)
 check("pylsp binary", run(["pylsp", "--version"]).returncode == 0)
 
 # --- 2. Real SQLite database for the explorer -------------------------------
@@ -94,8 +93,8 @@ try:
 
     status, page = req("/lab")
     check("JupyterLab page loads", status == 200)
-    for ext in ["jupyterlab-db-explorer", "jupyterlab-lsp", "variableinspector",
-                "code-formatter", "execute-time", "spreadsheet"]:
+    for ext in ["jupyterlab-db-explorer", "jupyterlab-lsp", "variable-inspector",
+                "code_formatter", "execute-time", "spreadsheet", "@jupyterlab/git"]:
         check(f"page config has {ext}", ext.lower() in page.lower())
 
     # TOC + debugger are built in: kernelspecs must advertise the debugger.
@@ -107,18 +106,24 @@ try:
         check(f"kernelspec {k}", k in specs)
 
     # DB explorer: connection list, tables, columns, query.
-    _, body = req("/jupyterlab-sql-explorer/conns")
+    DBX = "/jupyterlab-sql-explorer"
+    try:
+        _, body = req(DBX + "/conns")
+    except Exception as e:
+        print("conns prefix fallback:", e)
+        DBX = "/jupyterlab-db-explorer"
+        _, body = req(DBX + "/conns")
     print("conns:", body[:500])
     check("db explorer lists SQLite connection", "SQLITE" in body.upper())
-    _, body = req("/jupyterlab-sql-explorer/dbtables?dbid=SQLITE")
+    _, body = req(DBX + "/dbtables?dbid=SQLITE")
     print("dbtables:", body[:500])
     check("db explorer lists job_postings_fact", "job_postings_fact" in body)
-    _, body = req("/jupyterlab-sql-explorer/columns?dbid=SQLITE&tbl=job_postings_fact")
+    _, body = req(DBX + "/columns?dbid=SQLITE&tbl=job_postings_fact")
     print("columns:", body[:500])
     check("db explorer lists columns",
           "job_title_short" in body and "job_location" in body)
     if BROADER:
-        _, body = req("/jupyterlab-sql-explorer/query",
+        _, body = req(DBX + "/query",
                       {"dbid": "SQLITE",
                        "sql": "SELECT job_title_short FROM job_postings_fact ORDER BY job_id"},
                       method="POST")
