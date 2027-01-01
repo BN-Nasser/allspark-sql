@@ -128,14 +128,12 @@ try:
                       {"dbid": "SQLITE",
                        "sql": "SELECT job_title_short FROM job_postings_fact ORDER BY job_id"},
                       method="POST")
+        taskid = json.loads(body).get("data", "")
         for _ in range(20):
+            time.sleep(1)
+            _, body = req(DBX + f"/query?taskid={taskid}")
             if "RETRY" not in body:
                 break
-            time.sleep(1)
-            _, body = req(DBX + "/query",
-                          {"dbid": "SQLITE",
-                           "sql": "SELECT job_title_short FROM job_postings_fact ORDER BY job_id"},
-                          method="POST")
         print("query:", body[:500])
         check("db explorer runs query", "Data Analyst" in body)
 
