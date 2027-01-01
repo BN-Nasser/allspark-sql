@@ -1,10 +1,35 @@
-# DataLab 1.7.0: tiny final layer on the published 1.6.2 image.
-# Adds PostgreSQL + SQLite SQL kernels (pure Python: psycopg2 already in
-# the image, sqlite3 from the standard library). No packages installed,
-# so `docker pull` downloads just this small layer. The full from-scratch
-# build recipe is kept in Dockerfile.full.
-FROM bnnasser/datalab:1.6.2@sha256:8e7291d5dae853df02b2b406882fbf18a35bfce13697cc3871225d4b12a93697
+# DataLab 1.8.0: small top layer on the published 1.7.0 image.
+# Adds premium JupyterLab extensions only; inner layers are untouched, so
+# `docker pull` downloads just this layer. Node.js, clangd, black and
+# SQLAlchemy already ship in the base image and are reused, not duplicated.
+# The full from-scratch build recipe is kept in Dockerfile.full.
+FROM bnnasser/datalab:1.7.0@sha256:74f494c50a71118009592ca8590d363a10e1aa05cdedcca08f050cf3b2db9771
 
-COPY --chown=jovyan:users kernels/sql_kernel.py /opt/conda/share/jupyter/sql_kernel/sql_kernel.py
-COPY --chown=jovyan:users kernels/xpostgres/kernel.json /opt/conda/share/jupyter/kernels/xpostgres/kernel.json
-COPY --chown=jovyan:users kernels/xsqlite/kernel.json /opt/conda/share/jupyter/kernels/xsqlite/kernel.json
+USER root
+# jupyterlab-git needs a git binary; the base image has none.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends git \
+ && rm -rf /var/lib/apt/lists/*
+
+USER jovyan
+RUN pip install --no-cache-dir \
+      "jupyterlab-db-explorer==0.6.0" \
+      "jupyterlab-lsp==5.3.0" \
+      "python-lsp-server==1.15.0" \
+      "lckr-jupyterlab-variableinspector==3.2.4" \
+      "jupyterlab-code-formatter==3.1.0" \
+      "isort" \
+      "jupyterlab-execute-time==3.4.0" \
+      "jupyterlab-git==0.55.0" \
+      "jupyterlab-spreadsheet-editor==0.7.2" \
+ && npm install -g "sql-language-server@1.7.1" \
+ && npm cache clean --force
+
+# Register clangd (already in the cling env) and the SQL language server
+# with jupyter-lsp; pylsp is autodetected.
+COPY --chown=jovyan:users config/lsp-servers.json /opt/conda/etc/jupyter/jupyter_server_config.d/lsp-servers.json
+
+# Pre-configure the database explorer sidebar with the SQLite kernel's
+# database file, so tables/columns are one click away.
+ENV DB_CONN_SQLITE_TYPE=6 \
+    DB_CONN_SQLITE_NAME=/home/jovyan/sqlite.db
