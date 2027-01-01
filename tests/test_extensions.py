@@ -131,7 +131,7 @@ try:
         check("db explorer runs query", "Data Analyst" in body)
 
     # LSP servers registered with the server extension.
-    _, body = req("/lsp/servers")
+    _, body = req("/lsp/status")
     print("lsp servers:", body[:800])
     for srv in ["pylsp", "clangd", "sql-language-server"]:
         check(f"lsp server registered {srv}", srv in body)
