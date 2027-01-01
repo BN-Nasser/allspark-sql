@@ -26,6 +26,10 @@ RUN pip install --no-cache-dir \
  && pip install --no-cache-dir --force-reinstall --no-deps "jupyterlab-git-core==0.55.0" \
  && npm install -g "sql-language-server@1.7.1" \
  && npm install --prefix /opt/conda/lib/node_modules/sql-language-server --no-save "vscode-languageserver-protocol@3.17.5" \
+ && rm -rf /opt/conda/lib/node_modules/sql-language-server/node_modules/jest* \
+      /opt/conda/lib/node_modules/sql-language-server/node_modules/@google-cloud \
+      /opt/conda/lib/node_modules/sql-language-server/node_modules/@types \
+      /opt/conda/lib/node_modules/sql-language-server/node_modules/node-ssh-forward \
  && npm cache clean --force
 
 # Register clangd (already in the cling env) and the SQL language server
