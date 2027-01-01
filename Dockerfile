@@ -23,6 +23,7 @@ RUN pip install --no-cache-dir \
       "jupyterlab-git==0.55.0" \
       "jupyterlab-git-core==0.55.0" \
       "jupyterlab-spreadsheet-editor==0.7.2" \
+ && pip install --no-cache-dir --force-reinstall --no-deps "jupyterlab-git-core==0.55.0" \
  && npm install -g "sql-language-server@1.7.1" \
  && npm cache clean --force
 
