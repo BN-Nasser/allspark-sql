@@ -132,12 +132,10 @@ try:
             if "RETRY" not in body:
                 break
             time.sleep(1)
-            task = json.loads(body).get("data", "")
-            try:
-                _, body = req(DBX + f"/query?task={task}")
-            except Exception:
-                _, body = req(DBX + "/query",
-                              {"dbid": "SQLITE", "task": task}, method="POST")
+            _, body = req(DBX + "/query",
+                          {"dbid": "SQLITE",
+                           "sql": "SELECT job_title_short FROM job_postings_fact ORDER BY job_id"},
+                          method="POST")
         print("query:", body[:500])
         check("db explorer runs query", "Data Analyst" in body)
 
