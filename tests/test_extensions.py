@@ -169,7 +169,7 @@ try:
     if BROADER:
         req("/git/ci-repo/add", {"add_all": True}, method="POST")
         _, body = req("/git/ci-repo/commit",
-                      {"message": "ci commit"}, method="POST")
+                      {"commit_msg": "ci commit", "commit_all": True}, method="POST")
         print("git commit:", body[:300])
         log = run(["git", "-C", "/tmp/ci-repo", "log", "--oneline"]).stdout
         check("git extension committed", "ci commit" in log, log.strip())
