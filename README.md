@@ -83,6 +83,21 @@ installed.
 
 ![Python data science](docs/images/python-kernel.png)
 
+## JupyterLab extensions (1.8.0)
+
+A premium, ready-to-use JupyterLab — no setup after `docker pull`:
+
+| Extension | What you get |
+| --- | --- |
+| **Database Explorer** | Sidebar tree of databases, tables and columns (SQLite pre-configured, MySQL/PostgreSQL too); click a table to see its columns, run SQL in place |
+| **Language Server (LSP)** | Autocomplete, hover docs and live diagnostics while typing — Python (pylsp), C++ (clangd) and SQL (sql-language-server) |
+| **Variable Inspector** | Sidebar table of every variable, its type and value |
+| **Code Formatter** | One-click format with black + isort |
+| **Execute Time** | Shows how long each cell took under the cell |
+| **Git** | Status, stage and commit from inside JupyterLab |
+| **Spreadsheet Editor** | Edit CSV/TSV files as a table |
+| **Table of Contents + Debugger** | Built into JupyterLab, enabled and verified |
+
 ## Editor integration (VS Code / Antigravity)
 
 Scripts in [`vscode-user/`](vscode-user/) wire the container into your
@@ -138,7 +153,7 @@ against MySQL 8. If anything fails, nothing is published.
 ## Tags
 
 - `latest` — always the newest tested release
-- `1.5.0`, `1.4.0`, … — semantic-versioned releases for rollback (older `v15`-style tags remain)
+- `1.8.0`, `1.7.0`, `1.6.2`, … — semantic-versioned releases for rollback (older `v15`-style tags remain)
 
 ## License
 
