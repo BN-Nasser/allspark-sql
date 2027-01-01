@@ -1,0 +1,6 @@
+{
+ "argv": ["/opt/conda/bin/python", "/opt/conda/share/jupyter/sql_kernel/sql_kernel.py", "-f", "{connection_file}"],
+ "display_name": "SQL (PostgreSQL)",
+ "language": "sql",
+ "env": {"DATALAB_SQL_DIALECT": "postgres"}
+}

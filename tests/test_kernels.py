@@ -28,7 +28,7 @@ DS_LIBRARIES = [
     "bokeh", "altair", "ipywidgets", "tqdm", "joblib",
 ]
 
-REQUIRED_KERNELS = {"python3", "xsql", "xcpp23"}
+REQUIRED_KERNELS = {"python3", "xsql", "xcpp23", "xpostgres", "xsqlite"}
 
 
 def check_imports():
@@ -50,7 +50,7 @@ def check_kernelspecs():
     missing = REQUIRED_KERNELS - set(specs)
     if missing:
         raise SystemExit(f"FAIL: missing kernelspecs: {sorted(missing)}")
-    print("  python3 + xsql + xcpp23 present")
+    print("  python3 + xsql + xcpp23 + xpostgres + xsqlite present")
 
 
 CANCEL_NEXT = False
@@ -295,6 +295,39 @@ def main():
              "assert abs(float(stats.norm.cdf(0)) - 0.5) < 1e-9\n"
              "print('PY_EXTRA_OK')",
              expect="PY_EXTRA_OK", timeout=300)
+
+    print("== SQLite kernel ==", flush=True)
+    lite = run_cell("xsqlite",
+             "DROP TABLE IF EXISTS t; CREATE TABLE t(id INTEGER, name TEXT);"
+             "INSERT INTO t VALUES (1, 'mohamed'), (2, 'nasser');",
+             expect="OK (2 row(s) affected)", timeout=120, keep=True)
+    run_cell("xsqlite", "SELECT id, name FROM t ORDER BY id;",
+             expect="1 | mohamed", timeout=120, session=lite, keep=True)
+    run_cell("xsqlite", "%tables", expect="t", timeout=120, session=lite)
+    print("== PostgreSQL kernel logic (mocked connection) ==", flush=True)
+    import importlib.util, os
+    spec = importlib.util.spec_from_file_location(
+        "sql_kernel", "/opt/conda/share/jupyter/sql_kernel/sql_kernel.py")
+    mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+    assert mod.split_statements("SELECT 'a;b'; SELECT 2") == ["SELECT 'a;b'", "SELECT 2"]
+    assert "information_schema" in mod.tables_query("postgres")
+    class FakeCursor:
+        description = [("n",)]
+        rowcount = -1
+        def execute(self, stmt): self.stmt = stmt
+        def fetchall(self): return [(42,)]
+        def close(self): pass
+    class FakeConn:
+        autocommit = False
+        def cursor(self): return FakeCursor()
+        def close(self): pass
+    kern = mod.SqlKernel.__new__(mod.SqlKernel)
+    kern.dialect = "postgres"; kern.password = ""; kern.conn = FakeConn()
+    plain, grid = kern.run_sql("SELECT 42 AS n;")[0]
+    assert "42" in plain and "<table>" in grid, plain
+    if os.environ.get("PG_KERNEL_HOST"):
+        run_cell("xpostgres", "SELECT 1 AS one;", expect="one", timeout=120)
+    print("  sqlite real + postgres logic OK")
     print("ALL KERNEL TESTS PASS")
     return 0
 

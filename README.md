@@ -1,4 +1,4 @@
-# DataLab — Python, C++23, SQL and R in one Jupyter image
+# DataLab — Python, C++23, SQL (MySQL/PostgreSQL/SQLite) and R in one Jupyter image
 
 [![Docker Hub](https://img.shields.io/docker/pulls/bnnasser/datalab?style=for-the-badge&logo=docker)](https://hub.docker.com/r/bnnasser/datalab)
 [![Image size](https://img.shields.io/docker/image-size/bnnasser/datalab/latest?style=for-the-badge&logo=docker)](https://hub.docker.com/r/bnnasser/datalab/tags)
@@ -24,6 +24,8 @@ docker pull bnnasser/datalab:latest
 | **Python 3** | Full data-science stack (below), `input()` works as expected |
 | **C++23** (and C++20) | xeus-cpp on clang 23, `<print>`, ranges, concepts |
 | **SQL (MySQL)** | Custom kernel: type SQL in a cell, get a result grid |
+| **SQL (PostgreSQL)** | Same grid, `%tables` / `%databases` / `%password` magics |
+| **SQL (SQLite)** | File database kernel, same magics, zero setup |
 | **R** | IRkernel with the tidyverse basics |
 
 ### C++ that behaves like Python
@@ -120,6 +122,8 @@ TLS in front of it.
 | `MYSQL_KERNEL_USER` / `MYSQL_KERNEL_PASSWORD` | SQL kernel credentials (runtime only, never baked in) |
 | `MYSQL_KERNEL_DATABASE` | Default database for the SQL kernel |
 | `SQL_DATA_DIR` | Folder scanned for dumps to auto-load |
+| `PG_KERNEL_HOST` / `PG_KERNEL_PORT` / `PG_KERNEL_USER` / `PG_KERNEL_PASSWORD` / `PG_KERNEL_DATABASE` | PostgreSQL kernel connection (runtime only) |
+| `SQLITE_KERNEL_DB` | SQLite database file (default `/home/jovyan/sqlite.db`) |
 
 Secrets are injected at runtime from your local `.env`; the image and this
 repository contain none.

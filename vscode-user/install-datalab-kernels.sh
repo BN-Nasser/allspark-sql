@@ -2,7 +2,7 @@
 # Install host kernelspecs so VS Code / Antigravity list the DataLab
 # container kernels in Select Kernel automatically (no URL, no token).
 set -euo pipefail
-BASE="https://raw.githubusercontent.com/BN-Nasser/allspark-sql/main/vscode-user"
+BASE="https://raw.githubusercontent.com/BN-Nasser/datalab-image/main/vscode-user"
 CB="?x=$(date +%s)"
 mkdir -p "$HOME/.local/bin" "$HOME/.local/share/datalab" "$HOME/.config/datalab"
 curl -fsSL "$BASE/xcpp-prelude-proxy.py$CB" -o "$HOME/.local/share/datalab/xcpp-prelude-proxy.py"
@@ -35,6 +35,8 @@ JSON
 install_spec datalab-python3 "DataLab Python 3" python
 install_spec datalab-xcpp23 "DataLab C++23" c++
 install_spec datalab-xsql "DataLab SQL (MySQL)" sql
+install_spec datalab-xpostgres "DataLab SQL (PostgreSQL)" sql
+install_spec datalab-xsqlite "DataLab SQL (SQLite)" sql
 install_spec datalab-ir "DataLab R" r
 echo "Done. Reload the editor window, open a notebook, Select Kernel:"
 echo "the DataLab kernels appear automatically. No URL, no token."
