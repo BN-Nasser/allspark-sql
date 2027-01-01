@@ -16,11 +16,12 @@ RUN pip install --no-cache-dir \
       "jupyterlab-db-explorer==0.6.0" \
       "jupyterlab-lsp==5.3.0" \
       "python-lsp-server==1.15.0" \
-      "lckr-jupyterlab-variableinspector==3.2.4" \
+      "variable-inspector==1.4.4" \
       "jupyterlab-code-formatter==3.1.0" \
       "isort" \
       "jupyterlab-execute-time==3.4.0" \
       "jupyterlab-git==0.55.0" \
+      "jupyterlab-git-core==0.55.0" \
       "jupyterlab-spreadsheet-editor==0.7.2" \
  && npm install -g "sql-language-server@1.7.1" \
  && npm cache clean --force
