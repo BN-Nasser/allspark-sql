@@ -283,7 +283,7 @@ lsp_test("clangd", ["/opt/conda/envs/cling/bin/clangd",
          "file:///tmp/ci.cpp", "cpp",
          "#include <vector>\nint main() { std::vec",
          {"line": 1, "character": 23},
-         hover_pos={"line": 1, "character": 17})
+         hover_pos={"line": 0, "character": 12})
 lsp_test("sql-language-server", ["sql-language-server", "up", "--method", "stdio"],
          "file:///tmp/ci.sql", "sql",
          "SEL", {"line": 0, "character": 3})
