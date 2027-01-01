@@ -20,7 +20,11 @@ name: Docker publish
       version:
         description: "Version tag to publish alongside latest"
         type: string
-        default: "v9"
+        default: "1.8.0"
+      broader:
+        description: "Run the broader second test pass"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -115,6 +119,18 @@ jobs:
             -e PG_KERNEL_DATABASE=postgres \
             -v "$GITHUB_WORKSPACE:/repo:ro" \
             allspark-sql:ci /repo/tests/test_kernels.py
+
+
+      - name: JupyterLab extensions as-user tests
+        run: |
+          set -euo pipefail
+          docker run --rm --entrypoint python \
+            -e BROADER=${{ inputs.broader && '1' || '0' }} \
+            -v "$GITHUB_WORKSPACE:/repo:ro" \
+            allspark-sql:ci /repo/tests/test_extensions.py
+          echo "== image size / new layer =="
+          docker image inspect allspark-sql:ci --format '{{.Size}}' | awk '{printf "total image: %.0f MB\n", $1/1000000}'
+          docker history --format '{{.Size}}\t{{.CreatedBy}}' allspark-sql:ci | head -8
 
       - name: Prepare CI MySQL (function creators + app grants)
         run: |
