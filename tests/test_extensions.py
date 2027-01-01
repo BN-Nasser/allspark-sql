@@ -141,13 +141,12 @@ try:
     print("formatters:", body[:300])
     check("formatter lists black", "black" in body)
     _, body = req("/jupyterlab_code_formatter/format",
-                  {"code": "import os\nx=1\n", "options": {}}, method="POST")
+                  {"code": ["import os\nx=1\n"], "formatter": "black", "notebook": True, "options": {}}, method="POST")
     print("formatted:", body[:300])
     check("formatter formats python", "x = 1" in body)
     if BROADER:
         _, body = req("/jupyterlab_code_formatter/format",
-                      {"code": "import sys\nimport os\nprint(os,sys)\n",
-                       "options": {"formatter": "isort"}}, method="POST")
+                      {"code": ["import sys\nimport os\nprint(os,sys)\n"], "formatter": "isort", "notebook": True, "options": {}}, method="POST")
         print("isort:", body[:300])
         check("formatter isort sorts imports", body.find("import os") < body.find("import sys"))
 
