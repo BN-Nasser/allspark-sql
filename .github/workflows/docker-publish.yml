@@ -55,6 +55,17 @@ jobs:
           --health-interval=5s
           --health-timeout=3s
           --health-retries=30
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: ci-pg-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=30
     steps:
       - uses: actions/checkout@v4
 
@@ -82,7 +93,9 @@ jobs:
             test -f /opt/conda/share/jupyter/mysql_kernel/kernel.py
             jupyter kernelspec list | tee /tmp/kernels.txt
             grep -qi "xsql" /tmp/kernels.txt
-            grep -qi "xcpp17" /tmp/kernels.txt
+            grep -qi "xcpp23" /tmp/kernels.txt
+            grep -qi "xpostgres" /tmp/kernels.txt
+            grep -qi "xsqlite" /tmp/kernels.txt
             grep -qi "python3" /tmp/kernels.txt
             echo "kernel specs OK (python3 + xsql + xcpp17)"'
 
@@ -96,7 +109,10 @@ jobs:
       - name: Data-science + C++ kernel tests inside the image
         run: |
           set -euo pipefail
-          docker run --rm --entrypoint python \
+          docker run --rm --network host --entrypoint python \
+            -e PG_KERNEL_HOST=127.0.0.1 -e PG_KERNEL_PORT=5432 \
+            -e PG_KERNEL_USER=postgres -e PG_KERNEL_PASSWORD=ci-pg-only \
+            -e PG_KERNEL_DATABASE=postgres \
             -v "$GITHUB_WORKSPACE:/repo:ro" \
             allspark-sql:ci /repo/tests/test_kernels.py
 

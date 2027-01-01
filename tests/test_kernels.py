@@ -303,7 +303,21 @@ def main():
              expect="OK (2 row(s) affected)", timeout=120, keep=True)
     run_cell("xsqlite", "SELECT id, name FROM t ORDER BY id;",
              expect="1 | mohamed", timeout=120, session=lite, keep=True)
+    run_cell("xsqlite", "UPDATE t SET name='mo' WHERE id=1; DELETE FROM t WHERE id=2;",
+             expect="OK (1 row(s) affected)", timeout=120, session=lite, keep=True)
+    run_cell("xsqlite", "SELECT name FROM t;", expect="mo", timeout=120, session=lite, keep=True)
+    try:
+        run_cell("xsqlite", "SELECT * FROM no_such_table;", expect="never",
+                 timeout=120, session=lite, keep=True)
+        raise SystemExit("FAIL: bad SQL did not error")
+    except SystemExit as exc:
+        assert "no_such_table" in str(exc), exc
+    run_cell("xsqlite", "SELECT 'after-error' AS s;", expect="after-error",
+             timeout=120, session=lite, keep=True)
+    run_cell("xsqlite", "%databases", expect="sqlite", timeout=120, session=lite, keep=True)
     run_cell("xsqlite", "%tables", expect="t", timeout=120, session=lite)
+    # Persistence: a fresh kernel on the same file sees the data.
+    run_cell("xsqlite", "SELECT name FROM t;", expect="mo", timeout=120)
     print("== PostgreSQL kernel logic (mocked connection) ==", flush=True)
     import importlib.util, os
     spec = importlib.util.spec_from_file_location(
@@ -326,7 +340,24 @@ def main():
     plain, grid = kern.run_sql("SELECT 42 AS n;")[0]
     assert "42" in plain and "<table>" in grid, plain
     if os.environ.get("PG_KERNEL_HOST"):
-        run_cell("xpostgres", "SELECT 1 AS one;", expect="one", timeout=120)
+        pg = run_cell("xpostgres",
+                 "DROP TABLE IF EXISTS t; CREATE TABLE t(id int, name text);"
+                 "INSERT INTO t VALUES (1,'mohamed'),(2,'nasser');",
+                 expect="OK (2 row(s) affected)", timeout=120, keep=True)
+        run_cell("xpostgres", "SELECT id, name FROM t ORDER BY id;",
+                 expect="1 | mohamed", timeout=120, session=pg, keep=True)
+        run_cell("xpostgres", "UPDATE t SET name='mo' WHERE id=1; DELETE FROM t WHERE id=2;",
+                 expect="OK (1 row(s) affected)", timeout=120, session=pg, keep=True)
+        try:
+            run_cell("xpostgres", "SELECT * FROM no_such_table;", expect="never",
+                     timeout=120, session=pg, keep=True)
+            raise SystemExit("FAIL: bad PG SQL did not error")
+        except SystemExit as exc:
+            assert "no_such_table" in str(exc), exc
+        run_cell("xpostgres", "SELECT 'after-error' AS s;", expect="after-error",
+                 timeout=120, session=pg, keep=True)
+        run_cell("xpostgres", "%tables", expect="t", timeout=120, session=pg, keep=True)
+        run_cell("xpostgres", "%databases", expect="postgres", timeout=120, session=pg)
     print("  sqlite real + postgres logic OK")
     print("ALL KERNEL TESTS PASS")
     return 0
