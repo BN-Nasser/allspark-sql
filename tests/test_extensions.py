@@ -53,6 +53,7 @@ check("clangd binary",
 check("sql-language-server binary",
       run(["sh", "-c", "command -v sql-language-server"]).returncode == 0)
 check("pylsp binary", run(["pylsp", "--version"]).returncode == 0)
+print("node:", run(["node", "--version"]).stdout.strip())
 
 # --- 2. Real SQLite database for the explorer -------------------------------
 db_path = "/home/jovyan/sqlite.db"
@@ -184,7 +185,7 @@ finally:
 class LSP:
     def __init__(self, argv):
         self.p = subprocess.Popen(argv, stdin=subprocess.PIPE,
-                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.id = 0
         self.notes = []
         self.lock = threading.Lock()
@@ -260,6 +261,12 @@ def lsp_test(name, argv, uri, lang, code, complete_pos, hover_pos=None):
             print(name, "diagnostics notes:", len(diags))
     finally:
         srv.p.terminate()
+        try:
+            err = srv.p.stderr.read().decode()[:500]
+            if err.strip():
+                print(name, "stderr:", err)
+        except Exception:
+            pass
 
 
 lsp_test("pylsp", ["pylsp"], "file:///tmp/ci.py", "python",
