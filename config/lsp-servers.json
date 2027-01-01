@@ -1,0 +1,29 @@
+{
+  "LanguageServerManager": {
+    "language_servers": {
+      "clangd": {
+        "version": 2,
+        "argv": [
+          "/opt/conda/envs/cling/bin/clangd",
+          "--background-index",
+          "--query-driver=/opt/conda/envs/cling/bin/clang++"
+        ],
+        "languages": ["c", "cpp"],
+        "mime_types": [
+          "text/x-c++src",
+          "text/x-csrc",
+          "text/x-c++hdr",
+          "text/x-chdr"
+        ],
+        "display_name": "clangd (C++)"
+      },
+      "sql-language-server": {
+        "version": 2,
+        "argv": ["sql-language-server", "up", "--method", "stdio"],
+        "languages": ["sql"],
+        "mime_types": ["text/x-sql", "application/sql", "text/sql"],
+        "display_name": "SQL Language Server"
+      }
+    }
+  }
+}
