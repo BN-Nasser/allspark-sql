@@ -1,0 +1,24 @@
+name: Probe image
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Probe published 1.7.0
+        run: |
+          docker pull bnnasser/datalab:1.7.0
+          docker run --rm --entrypoint sh bnnasser/datalab:1.7.0 -c '
+            python --version; jupyter lab --version; jupyter --version;
+            pip list 2>/dev/null | grep -iE "jupyter|ipykernel|black|isort|sqlalchemy|debugpy|xeus" ;
+            echo ---; which node nodejs clangd git black isort || true;
+            ls /opt/conda/envs/cling/bin | grep -iE "clang" || true;
+            jupyter labextension list 2>&1 | head -40;
+            jupyter server extension list 2>&1 | head -40;
+            ls /opt/conda/share/jupyter/labextensions 2>/dev/null;
+            cat /opt/conda/share/jupyter/kernels/xsqlite/kernel.json;
+            cat /opt/conda/share/jupyter/kernels/datalab-xcpp23/kernel.json 2>/dev/null || true;
+            df -h / | tail -1; du -sh /opt/conda/share/jupyter/labextensions 2>/dev/null || true'
