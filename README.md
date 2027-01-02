@@ -27,8 +27,8 @@ workspace folder you choose yourself.
 
 | Your system | Download | Size |
 | --- | --- | --- |
-| **Windows** | [DataLabPortable-1.3.0-win64.zip](https://github.com/BN-Nasser/datalab-portable-releases/releases/download/v1.3.0/DataLabPortable-1.3.0-win64.zip) | ~1.20 GB |
-| **Ubuntu / Linux** | Linux Portable 1.3.0 — download link coming with this release | ~1.20 GB |
+| **Windows** | [DataLabPortable-1.3.1-win64.zip](https://github.com/BN-Nasser/datalab-portable-releases/releases/download/v1.3.1/DataLabPortable-1.3.1-win64.zip) | ~1.20 GB |
+| **Ubuntu / Linux** | Linux Portable 1.3.1 — download link coming with this release | ~1.20 GB |
 | **Ubuntu / Linux (Docker)** | `docker pull bnnasser/datalab:latest` ([Docker Hub](https://hub.docker.com/r/bnnasser/datalab)) | — |
 
 All releases: <https://github.com/BN-Nasser/datalab-portable-releases/releases>
