@@ -17,6 +17,49 @@ docker pull bnnasser/datalab:latest
 
 ![DataLab overview](https://raw.githubusercontent.com/BN-Nasser/datalab-image/main/docs/images/overview.png)
 
+## Download DataLab Portable (Windows and Ubuntu/Linux, offline)
+
+No Docker, no install, no internet, no token. Download the zip, unzip
+it, and double-click — everything is inside: JupyterLab with premium
+extensions, Python / C++23 / SQLite / MySQL / PostgreSQL kernels,
+DataLab Studio for projects, pgAdmin and MySQL Workbench, and a
+workspace folder you choose yourself.
+
+| Your system | Download | Size |
+| --- | --- | --- |
+| **Windows** | [DataLabPortable-1.3.0-win64.zip](https://github.com/BN-Nasser/datalab-portable-releases/releases/download/v1.3.0/DataLabPortable-1.3.0-win64.zip) | ~1.20 GB |
+| **Ubuntu / Linux** | Linux Portable 1.3.0 — download link coming with this release | ~1.20 GB |
+| **Ubuntu / Linux (Docker)** | `docker pull bnnasser/datalab:latest` ([Docker Hub](https://hub.docker.com/r/bnnasser/datalab)) | — |
+
+All releases: <https://github.com/BN-Nasser/datalab-portable-releases/releases>
+
+> The Windows exe is not code-signed yet, so the first run may show a
+> blue SmartScreen window: click **More info**, then **Run anyway**.
+> That is only the first time.
+
+![DataLab Portable: JupyterLab kernels](https://raw.githubusercontent.com/BN-Nasser/datalab-image/main/docs/images/portable-jupyterlab-kernels.png)
+
+![DataLab Studio: projects, files and Run](https://raw.githubusercontent.com/BN-Nasser/datalab-image/main/docs/images/portable-studio.png)
+
+![Python data-science notebook with a plot](https://raw.githubusercontent.com/BN-Nasser/datalab-image/main/docs/images/portable-python-notebook.png)
+
+![C++23 notebook cell with %go](https://raw.githubusercontent.com/BN-Nasser/datalab-image/main/docs/images/portable-cpp-notebook.png)
+
+![Database Explorer](https://raw.githubusercontent.com/BN-Nasser/datalab-image/main/docs/images/portable-database-explorer.png)
+
+![SQL (SQLite) notebook result grid](https://raw.githubusercontent.com/BN-Nasser/datalab-image/main/docs/images/portable-sql-notebook.png)
+
+### Which one should you pick?
+
+| | Portable (Windows / Linux) | Docker image (this repo) |
+| --- | --- | --- |
+| Needs Docker | No | Yes |
+| Install | None, unzip and run | `docker pull` |
+| Internet | Not needed, fully offline | Only for the first pull |
+| Token / password | None | Jupyter token you set |
+| Studio, pgAdmin, Workbench | Included | JupyterLab only |
+| Best for | Learning and working anywhere | Servers and editor integration |
+
 ## Kernels
 
 | Kernel | What you get |
